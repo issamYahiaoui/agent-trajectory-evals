@@ -69,11 +69,19 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         action="store_true",
         help="include check messages (may quote arguments and answers) in the events",
     )
-    group.addoption("--trail-commit", metavar="SHA", help="commit to stamp on results")
+    group.addoption(
+        "--trail-commit",
+        metavar="SHA",
+        help="commit to stamp on results (default: $TRAIL_COMMIT, $GITHUB_SHA, git HEAD)",
+    )
 
 
 def _commit(config: pytest.Config) -> str | None:
-    explicit = config.getoption("--trail-commit") or os.environ.get("GITHUB_SHA")
+    explicit = (
+        config.getoption("--trail-commit")
+        or os.environ.get("TRAIL_COMMIT")
+        or os.environ.get("GITHUB_SHA")
+    )
     if explicit:
         return str(explicit)
     try:

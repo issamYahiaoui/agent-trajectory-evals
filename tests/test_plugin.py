@@ -137,6 +137,7 @@ def test_commit_from_github_env(suite: pytest.Pytester, monkeypatch: pytest.Monk
 
 def test_commit_from_git_or_none(suite: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("GITHUB_SHA", raising=False)
+    monkeypatch.delenv("TRAIL_COMMIT", raising=False)
     suite.runpytest("--trail-score=score.json")
     assert json.loads((suite.path / "score.json").read_text())["commit"] is None
     monkeypatch.setenv("PATH", "")
