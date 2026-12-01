@@ -55,6 +55,8 @@ runs:
       env:
         PYTHON: ${{ inputs.python }}
         PYTEST_ARGS: ${{ inputs.pytest-args }}
+        # On pull_request, GITHUB_SHA is the merge commit; stamp the PR's own head instead.
+        TRAIL_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
       run: |
         mkdir -p "$RUNNER_TEMP/trail"
         set +e
@@ -84,6 +86,8 @@ runs:
         fi
         git fetch --no-tags --depth=1 origin "$BASE_REF"
         git worktree add --detach "$RUNNER_TEMP/trail/base-tree" FETCH_HEAD
+        TRAIL_COMMIT=$(git rev-parse FETCH_HEAD)
+        export TRAIL_COMMIT
         cd "$RUNNER_TEMP/trail/base-tree/$WORKDIR"
         # shellcheck disable=SC2086
         "$PYTHON" -m pytest $PYTEST_ARGS -p no:cacheprovider -q \
