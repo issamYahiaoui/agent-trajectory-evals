@@ -1,0 +1,213 @@
+{
+  "$defs": {
+    "JsonValue": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "items": {},
+          "type": "array"
+        },
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "Step": {
+      "additionalProperties": false,
+      "description": "One action the agent took: a tool call or a model call.",
+      "properties": {
+        "arguments": {
+          "additionalProperties": true,
+          "description": "Arguments passed to the tool.",
+          "title": "Arguments",
+          "type": "object"
+        },
+        "duration_ms": {
+          "default": 0,
+          "description": "Wall time of the step.",
+          "minimum": 0,
+          "title": "Duration Ms",
+          "type": "number"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Error message if the step failed.",
+          "title": "Error"
+        },
+        "index": {
+          "description": "Position of the step in the run, starting at 0.",
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "name": {
+          "description": "Tool name for tool calls, model name for model calls.",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "result": {
+          "$ref": "#/$defs/JsonValue",
+          "default": null,
+          "description": "What the tool returned."
+        },
+        "type": {
+          "$ref": "#/$defs/StepType",
+          "description": "What kind of action this step was."
+        }
+      },
+      "required": [
+        "index",
+        "type",
+        "name"
+      ],
+      "title": "Step",
+      "type": "object"
+    },
+    "StepType": {
+      "enum": [
+        "tool_call",
+        "llm_call"
+      ],
+      "type": "string"
+    },
+    "StopReason": {
+      "enum": [
+        "completed",
+        "step_limit",
+        "timeout",
+        "error"
+      ],
+      "type": "string"
+    },
+    "Usage": {
+      "additionalProperties": false,
+      "description": "Token and cost totals for the whole run.",
+      "properties": {
+        "cached_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Cached Tokens",
+          "type": "integer"
+        },
+        "cost_usd": {
+          "default": 0.0,
+          "minimum": 0,
+          "title": "Cost Usd",
+          "type": "number"
+        },
+        "input_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "output_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        }
+      },
+      "title": "Usage",
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/issamYahiaoui/agent-trajectory-evals/schema/trajectory.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Everything an agent did in one run (contract C1, schema version 1).",
+  "properties": {
+    "duration_ms": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Duration Ms",
+      "type": "number"
+    },
+    "final_answer": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The agent's answer; null if it never produced one.",
+      "title": "Final Answer"
+    },
+    "harness": {
+      "description": "The agent SDK or loop that produced the run.",
+      "title": "Harness",
+      "type": "string"
+    },
+    "model": {
+      "description": "The main model used in the run.",
+      "title": "Model",
+      "type": "string"
+    },
+    "run_id": {
+      "minLength": 1,
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1",
+      "description": "Contract version. Always \"1\".",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "steps": {
+      "items": {
+        "$ref": "#/$defs/Step"
+      },
+      "title": "Steps",
+      "type": "array"
+    },
+    "stop_reason": {
+      "$ref": "#/$defs/StopReason"
+    },
+    "task_id": {
+      "minLength": 1,
+      "title": "Task Id",
+      "type": "string"
+    },
+    "usage": {
+      "$ref": "#/$defs/Usage"
+    }
+  },
+  "required": [
+    "schema_version",
+    "run_id",
+    "task_id",
+    "harness",
+    "model",
+    "stop_reason"
+  ],
+  "title": "Trajectory",
+  "type": "object"
+}

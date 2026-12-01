@@ -1,0 +1,24 @@
+{
+  "schema_version": "1",
+  "run_id": "run-0001",
+  "task_id": "support-refund",
+  "harness": "example",
+  "model": "example-model",
+  "steps": [
+    {"index": 0, "type": "llm_call", "name": "example-model", "duration_ms": 420},
+    {"index": 1, "type": "tool_call", "name": "lookup_order",
+     "arguments": {"order_id": "A-1042"},
+     "result": {"status": "delivered", "total": 59.0}, "duration_ms": 31},
+    {"index": 2, "type": "tool_call", "name": "check_refund_policy",
+     "arguments": {"order_id": "A-1042", "reason": "damaged"},
+     "result": "eligible", "duration_ms": 12},
+    {"index": 3, "type": "tool_call", "name": "issue_refund",
+     "arguments": {"order_id": "A-1042", "amount": 59.0},
+     "result": {"refund_id": "R-77"}, "duration_ms": 88},
+    {"index": 4, "type": "llm_call", "name": "example-model", "duration_ms": 380}
+  ],
+  "final_answer": "Your refund R-77 of $59.00 for order A-1042 has been issued.",
+  "stop_reason": "completed",
+  "usage": {"input_tokens": 1830, "output_tokens": 212, "cached_tokens": 1024, "cost_usd": 0.0041},
+  "duration_ms": 961
+}
