@@ -3,8 +3,9 @@
 dev: ## Install the package and dev tools into .venv
 	uv sync --locked
 
-test: ## Run the test suite with coverage
-	uv run pytest --cov --cov-report=term-missing
+test: ## Run the test suite with coverage (coverage starts before pytest loads the plugin)
+	uv run coverage run -m pytest
+	uv run coverage report
 
 lint: ## Lint and check formatting
 	uv run ruff check .

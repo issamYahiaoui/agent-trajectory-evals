@@ -5,6 +5,9 @@
 Each method runs one check and raises `TrajectoryAssertionError` (an `AssertionError`) on
 failure, so pytest reports it like any other assertion. Every result, passed or failed, is
 kept on `.results` for scoring.
+
+In soft mode (what the `agent_run` fixture uses) a failed check does not stop the chain: every
+check runs, so the score counts all of them, and the test fails at the end with each failure.
 """
 
 from collections.abc import Mapping, Sequence
@@ -30,14 +33,22 @@ class TrajectoryAssertionError(AssertionError):
 class TrajectoryAssertions:
     """Chainable assertions bound to one trajectory."""
 
-    def __init__(self, trajectory: Trajectory, *, judge: Judge | None = None) -> None:
+    def __init__(
+        self, trajectory: Trajectory, *, judge: Judge | None = None, soft: bool = False
+    ) -> None:
         self.trajectory = trajectory
         self.judge = judge
+        self.soft = soft
         self.results: list[CheckResult] = []
+
+    @property
+    def failures(self) -> list[TrajectoryAssertionError]:
+        """One error per failed check so far, each with its rendered message."""
+        return [TrajectoryAssertionError(self.trajectory, r) for r in self.results if not r.passed]
 
     def _record(self, result: CheckResult) -> Self:
         self.results.append(result)
-        if not result.passed:
+        if not result.passed and not self.soft:
             raise TrajectoryAssertionError(self.trajectory, result)
         return self
 

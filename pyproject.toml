@@ -10,7 +10,20 @@ requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.14",
     "pydantic-settings>=2",
+    "pytest>=8.2",
 ]
+
+[project.optional-dependencies]
+otel = [
+    "opentelemetry-exporter-otlp-proto-http>=1.45",
+    "opentelemetry-sdk>=1.45",
+]
+
+[project.entry-points.pytest11]
+trail = "trajassert.pytest_plugin"
+
+[project.scripts]
+trajassert = "trajassert.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.11.32,<0.12.0"]
@@ -18,10 +31,12 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "coverage[toml]>=7.6",
     "jsonschema>=4.26.0",
+    "opentelemetry-exporter-otlp-proto-http>=1.45",
+    "opentelemetry-sdk>=1.45",
     "pyright[nodejs]>=1.1.414",
     "pytest>=9.2.0",
-    "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
     "types-jsonschema>=4.26.0.20261006",
 ]
