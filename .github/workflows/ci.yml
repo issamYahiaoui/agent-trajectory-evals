@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   check:
+    name: Lint, typecheck, test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,10 +18,65 @@ jobs:
         with:
           enable-cache: true
       - name: Install
-        run: uv sync --locked
+        run: uv sync --locked --all-extras
       - name: Lint
         run: make lint
       - name: Typecheck
         run: make typecheck
       - name: Test
         run: make test
+      - name: JSON Schema is current
+        run: make schema && git diff --exit-code schema/
+
+  commits:
+    name: Conventional commits
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check commit messages
+        run: python3 scripts/check_commits.py "origin/${{ github.base_ref }}..HEAD"
+
+  docker:
+    name: Docker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the demo image
+        run: docker compose build trail
+      - name: Run it
+        run: |
+          mkdir -m 777 out
+          docker compose run --rm trail
+          test -s out/score.json && test -s out/report.html
+
+  numbers:
+    name: By the numbers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Install
+        run: |
+          uv sync --locked --all-extras
+          go install github.com/boyter/scc/v3@v3.7.0
+          echo "$HOME/go/bin" >> "$GITHUB_PATH"
+      - name: README table matches stats/stats.json and the code
+        run: make stats-check
+      - name: Measure again (make stats, make bench)
+        run: |
+          docker compose build trail
+          make stats bench
+      - uses: actions/upload-artifact@v4
+        with:
+          name: numbers
+          path: |
+            stats/stats.json
+            bench/results.json
