@@ -35,12 +35,16 @@ def render_markdown(diff: ScoreDiff) -> str:
         if diff.threshold > 0
         else "✅ No drop."
     )
+    summary = (
+        f"base {diff.base.score:.1%}: **{_signed(diff.change)}**. {verdict}"
+        if diff.has_base
+        else "no base score to compare with yet."
+    )
     lines = [
         MARKER,
         "### 👣 Trail score",
         "",
-        f"**{diff.head.score:.1%}** ({head_passed}/{head_total} checks), "
-        f"base {diff.base.score:.1%}: **{_signed(diff.change)}**. {verdict}",
+        f"**{diff.head.score:.1%}** ({head_passed}/{head_total} checks), {summary}",
         "",
     ]
     if diff.changed:

@@ -105,9 +105,14 @@ class ScoreDiff:
         return self.head.score - self.base.score
 
     @property
+    def has_base(self) -> bool:
+        """False when the base branch produced no score (first run, or no tests there yet)."""
+        return bool(self.base.tests)
+
+    @property
     def failed(self) -> bool:
-        """The suite score dropped by more than the threshold."""
-        return self.change < -self.threshold - 1e-12
+        """The suite score dropped by more than the threshold. Never fails without a base."""
+        return self.has_base and self.change < -self.threshold - 1e-12
 
 
 def _check_names(test: TestRecord | None, *, passed: bool) -> set[str]:

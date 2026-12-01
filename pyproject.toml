@@ -55,14 +55,15 @@ ignore = ["PLR2004"]
 "tests/**" = ["PLR0913"]
 
 [tool.pyright]
-include = ["src", "tests"]
+include = ["src", "tests", "examples", "scripts"]
+exclude = ["scripts/recorders"]
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "examples/sample_agent"]
 addopts = ["--strict-markers", "--strict-config"]
 
 [tool.coverage.run]

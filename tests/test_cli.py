@@ -47,6 +47,13 @@ def test_diff_fails_beyond_threshold(tmp_path: Path) -> None:
     assert main(["diff", str(base), str(head), "--threshold", "0.1"]) == 1
 
 
+def test_diff_without_base(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    head = _score(tmp_path / "head.json", True, False)
+    missing = str(tmp_path / "missing.json")
+    assert main(["diff", missing, str(head), "--missing-base-ok", "--threshold", "0"]) == 0
+    assert "no base score to compare with yet." in capsys.readouterr().out
+
+
 def test_diff_reports_bad_input(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     (tmp_path / "bad.json").write_text("{}", encoding="utf-8")
     assert main(["diff", str(tmp_path / "bad.json"), str(tmp_path / "missing.json")]) == 2

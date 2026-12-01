@@ -10,6 +10,7 @@
 import argparse
 import sys
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast, get_args
 
@@ -30,6 +31,11 @@ def _parser() -> argparse.ArgumentParser:
     diff.add_argument("head", type=Path)
     diff.add_argument("--threshold", type=float, default=0.0, help="allowed drop, 0.02 = 2 pts")
     diff.add_argument("--markdown", type=Path, help="write the pull-request comment here")
+    diff.add_argument(
+        "--missing-base-ok",
+        action="store_true",
+        help="treat a missing base file as no base score instead of an error",
+    )
     convert = commands.add_parser("convert", help="convert a recorded run to C1 JSON")
     convert.add_argument("source", type=Path)
     convert.add_argument("--format", choices=get_args(Format.__value__))
@@ -43,7 +49,11 @@ def _read_score(path: Path) -> ScoreFile:
 
 
 def _diff(args: argparse.Namespace) -> int:
-    result = diff_scores(_read_score(args.base), _read_score(args.head), threshold=args.threshold)
+    if args.missing_base_ok and not args.base.exists():
+        base = ScoreFile(created_at=datetime.now(UTC))
+    else:
+        base = _read_score(args.base)
+    result = diff_scores(base, _read_score(args.head), threshold=args.threshold)
     body = render_markdown(result)
     if args.markdown:
         args.markdown.write_text(body, encoding="utf-8")
