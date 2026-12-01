@@ -7,4 +7,4 @@ One milestone per working session. Do the first unchecked one, tick it, stop.
 - [x] M3 Native loaders for four SDKs; judge port with fake
 - [x] M4 pytest plugin, score file, HTML report
 - [x] M5 GitHub Action with pull-request score diff, demonstrated on a sample agent
-- [ ] M6 README, logo and banner, ADRs, comparison section
+- [x] M6 README, logo and banner, ADRs, comparison section
