@@ -105,6 +105,7 @@ def test_score_file_html_and_junit(suite: pytest.Pytester) -> None:
         "test_raises_before_checks",
     }
     assert by_id["test_passes"].score == 1.0
+    assert all(0 <= test.duration_s < 60 for test in score.tests)
     assert by_id["test_fails_twice"].counts == (1, 3)
     assert by_id["test_two_runs"].counts == (1, 2)
     assert by_id["test_setup_error"].outcome == "error"

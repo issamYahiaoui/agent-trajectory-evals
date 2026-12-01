@@ -80,7 +80,7 @@ def _run(chain: TrajectoryAssertions) -> str:
     rows = "".join(_row(step, failed) for step in run.steps)
     answer = escape(run.final_answer) if run.final_answer is not None else "<i>none</i>"
     return (
-        f"<h3>Run <code>{escape(run.run_id)}</code> "
+        f'<h3 id="run-{escape(run.run_id, quote=True)}">Run <code>{escape(run.run_id)}</code> '
         f'<span class="muted">task {escape(run.task_id)} · {escape(run.harness)} · '
         f"{escape(run.model)} · {run.stop_reason} · ${run.usage.cost_usd:.4f}</span></h3>"
         f'<ul class="checks">{"".join(_check_line(r) for r in chain.results)}</ul>'

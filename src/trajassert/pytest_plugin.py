@@ -13,7 +13,6 @@ check, and the session writes what was asked for: `--trail-score`, `--trail-html
 
 import os
 import subprocess
-import time
 from collections.abc import Generator
 from pathlib import Path
 
@@ -29,7 +28,6 @@ from trajassert.domain.trajectory import Trajectory
 
 _SUITE = pytest.StashKey[SuiteRecorder]()
 _TEST = pytest.StashKey[TestRecorder]()
-_STARTED = pytest.StashKey[float]()
 _FIXTURE = "agent_run"
 
 
@@ -118,7 +116,6 @@ def agent_run(request: pytest.FixtureRequest, trail_judge: Judge | None) -> Agen
 
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_call(item: pytest.Item) -> Generator[None]:
-    item.stash[_STARTED] = time.perf_counter()
     result = yield
     recorder = item.stash.get(_TEST, None)
     failures = [f for chain in recorder.chains for f in chain.failures] if recorder else []
@@ -145,8 +142,7 @@ def pytest_runtest_makereport(
     if outcome is None or _FIXTURE not in getattr(item, "fixturenames", ()):
         return report
     recorder = item.stash.get(_TEST, None) or TestRecorder(item.nodeid)
-    started = item.stash.get(_STARTED, call.start)
-    record = item.config.stash[_SUITE].add(recorder, outcome, call.stop - started)
+    record = item.config.stash[_SUITE].add(recorder, outcome, call.duration)
     passed, total = record.counts
     # junitxml reads properties from the teardown report, which copies the item's.
     item.user_properties.extend(
