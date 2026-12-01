@@ -5,6 +5,50 @@ pytest assertions for what an agent did, not just what it said, with the score c
 > [!NOTE]
 > Under construction. See `SPEC.md` for what is being built and `ROADMAP.md` for progress.
 
+## Usage
+
+```python
+from trajassert import Trajectory, expect
+
+run = Trajectory.model_validate_json(open("examples/support_refund.trajectory.json").read())
+
+(
+    expect(run)
+    .called("lookup_order")
+    .never_called("delete_account")
+    .called_before("check_refund_policy", "issue_refund")
+    .tool_args("issue_refund", where={"order_id": "A-1042"})
+    .max_steps(10)
+    .final_answer(contains="refund")
+    .cost_under(0.05)
+)
+```
+
+A failed assertion raises `TrajectoryAssertionError` (an `AssertionError`), and the message
+names the step that broke it:
+
+```text
+never_called('issue_refund') failed for run 'run-0001' (task 'support-refund', harness 'example')
+  expected 'issue_refund' never to be called, but it was called at step 3
+  steps:
+    [  0] model example-model
+    [  1] lookup_order(order_id='A-1042')
+    [  2] check_refund_policy(order_id='A-1042', reason='damaged')
+  > [  3] issue_refund(order_id='A-1042', amount=59.0)
+    [  4] model example-model
+```
+
+The trajectory format (contract C1) is published as JSON Schema in
+[`schema/trajectory.v1.schema.json`](schema/trajectory.v1.schema.json).
+
+## Development
+
+```sh
+make dev                       # uv sync
+make lint typecheck test       # ruff, pyright strict, pytest with coverage
+make schema                    # regenerate the JSON Schema after changing the model
+```
+
 <!-- SERIES:START -->
 ## Part of a series
 
