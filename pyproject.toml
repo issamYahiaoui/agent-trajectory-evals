@@ -28,6 +28,8 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# The recorders run against the real SDKs, which are not dependencies of this package.
+extend-exclude = ["scripts/recorders"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PT", "N", "C4", "RET", "PL"]
