@@ -55,7 +55,8 @@ ignore = ["PLR2004"]
 "tests/**" = ["PLR0913"]
 
 [tool.pyright]
-include = ["src", "tests", "examples", "scripts"]
+include = ["src", "tests", "examples", "scripts", "bench"]
+extraPaths = ["examples/sample_agent"]
 exclude = ["scripts/recorders"]
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
