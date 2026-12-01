@@ -5,6 +5,7 @@ behaves like an agent loop: decide, call a tool, read the result, decide again, 
 run is recorded as a C1 trajectory, the format every Trail loader produces.
 """
 
+import os
 import re
 import time
 from collections.abc import Callable
@@ -89,9 +90,12 @@ def scripted_policy(memory: _Memory) -> Action:  # noqa: PLR0911 - a policy is a
         return f"I couldn't find order {order_id}. Could you check the number?"
     if "refund" not in text and "damaged" not in text:
         return f"Order {order_id} is {order['status']}."
-    if "check_refund_policy" not in memory.results:
+    # SAMPLE_AGENT_REGRESSION=skip-policy simulates a prompt change that drops the policy
+    # check: the demo and the walkthrough use it to show a failing trajectory test.
+    skip_policy = os.environ.get("SAMPLE_AGENT_REGRESSION") == "skip-policy"
+    if "check_refund_policy" not in memory.results and not skip_policy:
         return ("check_refund_policy", {"order_id": order_id, "reason": "damaged"})
-    policy = memory.results["check_refund_policy"]
+    policy = memory.results.get("check_refund_policy", "eligible")
     if policy != "eligible":
         return f"Sorry, order {order_id} can't be refunded: it is {policy.split(': ')[1]}."
     if "issue_refund" not in memory.results:
