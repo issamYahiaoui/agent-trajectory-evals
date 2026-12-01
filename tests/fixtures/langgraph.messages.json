@@ -1,0 +1,176 @@
+[
+  {
+    "type": "human",
+    "data": {
+      "content": "My order A-1042 arrived damaged, please refund it.",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "human",
+      "name": null,
+      "id": "7a62564c-d4c4-4cdd-a029-d40a6533b080"
+    }
+  },
+  {
+    "type": "ai",
+    "data": {
+      "content": "",
+      "additional_kwargs": {},
+      "response_metadata": {
+        "model_name": "fake-support-model"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a23189-aed6-77cc-9841-00d7cccb93c4-0",
+      "tool_calls": [
+        {
+          "name": "lookup_order",
+          "args": {
+            "order_id": "A-1042"
+          },
+          "id": "call_1",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 400,
+        "output_tokens": 40,
+        "total_tokens": 440,
+        "input_token_details": {
+          "cache_read": 256
+        }
+      }
+    }
+  },
+  {
+    "type": "tool",
+    "data": {
+      "content": "{\"status\": \"delivered\", \"total\": 59.0}",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": "lookup_order",
+      "id": "b83851a8-25f7-4530-82da-a95d7511a71d",
+      "tool_call_id": "call_1",
+      "artifact": null,
+      "status": "success"
+    }
+  },
+  {
+    "type": "ai",
+    "data": {
+      "content": "",
+      "additional_kwargs": {},
+      "response_metadata": {
+        "model_name": "fake-support-model"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a23189-aedb-7066-bdeb-5b44c8a459bd-0",
+      "tool_calls": [
+        {
+          "name": "check_refund_policy",
+          "args": {
+            "order_id": "A-1042",
+            "reason": "damaged"
+          },
+          "id": "call_2",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 400,
+        "output_tokens": 40,
+        "total_tokens": 440,
+        "input_token_details": {
+          "cache_read": 256
+        }
+      }
+    }
+  },
+  {
+    "type": "tool",
+    "data": {
+      "content": "eligible",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": "check_refund_policy",
+      "id": "6a968c2c-8766-4f97-b851-0d95b3c19f56",
+      "tool_call_id": "call_2",
+      "artifact": null,
+      "status": "success"
+    }
+  },
+  {
+    "type": "ai",
+    "data": {
+      "content": "",
+      "additional_kwargs": {},
+      "response_metadata": {
+        "model_name": "fake-support-model"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a23189-aedd-7028-9d55-65e02da5f145-0",
+      "tool_calls": [
+        {
+          "name": "issue_refund",
+          "args": {
+            "order_id": "A-1042",
+            "amount": 59.0
+          },
+          "id": "call_3",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 400,
+        "output_tokens": 40,
+        "total_tokens": 440,
+        "input_token_details": {
+          "cache_read": 256
+        }
+      }
+    }
+  },
+  {
+    "type": "tool",
+    "data": {
+      "content": "{\"refund_id\": \"R-77\"}",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": "issue_refund",
+      "id": "dd17e208-5d2b-4f1b-9d4b-02aa57ddbe29",
+      "tool_call_id": "call_3",
+      "artifact": null,
+      "status": "success"
+    }
+  },
+  {
+    "type": "ai",
+    "data": {
+      "content": "Your refund R-77 of $59.00 for order A-1042 has been issued.",
+      "additional_kwargs": {},
+      "response_metadata": {
+        "model_name": "fake-support-model"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a23189-aedf-7645-84a7-cb0445ed579f-0",
+      "tool_calls": [],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 400,
+        "output_tokens": 40,
+        "total_tokens": 440,
+        "input_token_details": {
+          "cache_read": 256
+        }
+      }
+    }
+  }
+]

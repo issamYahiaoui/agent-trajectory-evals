@@ -1,0 +1,12 @@
+// Static site on Cloudflare Workers (assets only, no Worker code): docs, the demo, the
+// walkthrough video, and the latest Trail report from the sample agent. Deployed only by
+// CI after a release (.github/workflows/release.yml); `make site` builds site/dist.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "agent-trajectory-evals",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./site/dist",
+    "not_found_handling": "404-page"
+  }
+}

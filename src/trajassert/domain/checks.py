@@ -9,6 +9,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from trajassert.domain.facts import Fact
 from trajassert.domain.trajectory import Step, Trajectory
 
 type ArgsPredicate = Callable[[Mapping[str, Any]], bool]
@@ -229,6 +230,25 @@ def cost_under(trajectory: Trajectory, usd: float) -> CheckResult:
     if cost < usd:
         return _pass(name, f"the run cost ${cost:.4f}, under ${usd:.4f}")
     return _fail(name, f"expected the run to cost under ${usd:.4f}, but it cost ${cost:.4f}")
+
+
+def fact(
+    trajectory: Trajectory, found: Fact, question: str, *, expected: bool = True
+) -> CheckResult:
+    """A judge's extracted fact has the expected value. The judge answers; this decides."""
+    name = f"fact({found.key!r})"
+    answer = "yes" if found.value else "no"
+    evidence = f" (step {found.evidence_step})" if found.evidence_step is not None else ""
+    quote = f": {_excerpt(found.quote)}" if found.quote else ""
+    if found.value == expected:
+        return _pass(name, f"{question!r} -> {answer}{evidence}")
+    in_range = found.evidence_step is not None and 0 <= found.evidence_step < len(trajectory.steps)
+    return _fail(
+        name,
+        f"expected {'yes' if expected else 'no'} to {question!r}, "
+        f"but the judge answered {answer}{evidence}{quote}",
+        offending_step=found.evidence_step if in_range else None,
+    )
 
 
 def _at_steps(indexes: Sequence[int]) -> str:

@@ -5,13 +5,18 @@
 Each method runs one check and raises `TrajectoryAssertionError` (an `AssertionError`) on
 failure, so pytest reports it like any other assertion. Every result, passed or failed, is
 kept on `.results` for scoring.
+
+In soft mode (what the `agent_run` fixture uses) a failed check does not stop the chain: every
+check runs, so the score counts all of them, and the test fails at the end with each failure.
 """
 
 from collections.abc import Mapping, Sequence
 from typing import Any, Self
 
+from trajassert.application.ports import Judge
 from trajassert.domain import checks
 from trajassert.domain.checks import ArgsPredicate, CheckResult
+from trajassert.domain.facts import Question
 from trajassert.domain.rendering import render_failure
 from trajassert.domain.trajectory import Trajectory
 
@@ -28,13 +33,22 @@ class TrajectoryAssertionError(AssertionError):
 class TrajectoryAssertions:
     """Chainable assertions bound to one trajectory."""
 
-    def __init__(self, trajectory: Trajectory) -> None:
+    def __init__(
+        self, trajectory: Trajectory, *, judge: Judge | None = None, soft: bool = False
+    ) -> None:
         self.trajectory = trajectory
+        self.judge = judge
+        self.soft = soft
         self.results: list[CheckResult] = []
+
+    @property
+    def failures(self) -> list[TrajectoryAssertionError]:
+        """One error per failed check so far, each with its rendered message."""
+        return [TrajectoryAssertionError(self.trajectory, r) for r in self.results if not r.passed]
 
     def _record(self, result: CheckResult) -> Self:
         self.results.append(result)
-        if not result.passed:
+        if not result.passed and not self.soft:
             raise TrajectoryAssertionError(self.trajectory, result)
         return self
 
@@ -70,7 +84,18 @@ class TrajectoryAssertions:
         """The run cost less than `usd` dollars."""
         return self._record(checks.cost_under(self.trajectory, usd))
 
+    def fact(self, key: str, question: str, *, expected: bool = True) -> Self:
+        """The judge answers `question` with `expected`. Needs `expect(..., judge=...)`.
 
-def expect(trajectory: Trajectory) -> TrajectoryAssertions:
-    """Start a chain of assertions about `trajectory`."""
-    return TrajectoryAssertions(trajectory)
+        The judge only extracts the yes/no fact and the step that shows it; pass or fail is
+        decided here, in code.
+        """
+        if self.judge is None:
+            raise TypeError("fact() needs a judge: expect(trajectory, judge=FakeJudge({...}))")
+        (found,) = self.judge.extract(self.trajectory, [Question(key, question)])
+        return self._record(checks.fact(self.trajectory, found, question, expected=expected))
+
+
+def expect(trajectory: Trajectory, *, judge: Judge | None = None) -> TrajectoryAssertions:
+    """Start a chain of assertions about `trajectory`. A `judge` enables `.fact(...)`."""
+    return TrajectoryAssertions(trajectory, judge=judge)

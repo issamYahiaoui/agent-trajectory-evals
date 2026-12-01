@@ -1,0 +1,579 @@
+{
+  "$schemaVersion": "1.22",
+  "current_turn": 4,
+  "current_agent": {
+    "name": "support"
+  },
+  "original_input": "My order A-1042 arrived damaged, please refund it.",
+  "pending_input": [],
+  "model_responses": [
+    {
+      "usage": {
+        "requests": 1,
+        "input_tokens": 400,
+        "input_tokens_details": [
+          {
+            "cache_write_tokens": 0,
+            "cached_tokens": 256,
+            "cache_write_tokens_details": null
+          }
+        ],
+        "output_tokens": 40,
+        "output_tokens_details": [
+          {
+            "reasoning_tokens": 0
+          }
+        ],
+        "total_tokens": 440,
+        "request_usage_entries": []
+      },
+      "output": [
+        {
+          "arguments": "{\"order_id\": \"A-1042\"}",
+          "call_id": "call_1",
+          "name": "lookup_order",
+          "type": "function_call",
+          "id": "fc_1",
+          "status": "completed"
+        }
+      ],
+      "response_id": "resp_1",
+      "request_id": null
+    },
+    {
+      "usage": {
+        "requests": 1,
+        "input_tokens": 400,
+        "input_tokens_details": [
+          {
+            "cache_write_tokens": 0,
+            "cached_tokens": 256,
+            "cache_write_tokens_details": null
+          }
+        ],
+        "output_tokens": 40,
+        "output_tokens_details": [
+          {
+            "reasoning_tokens": 0
+          }
+        ],
+        "total_tokens": 440,
+        "request_usage_entries": []
+      },
+      "output": [
+        {
+          "arguments": "{\"order_id\": \"A-1042\", \"reason\": \"damaged\"}",
+          "call_id": "call_2",
+          "name": "check_refund_policy",
+          "type": "function_call",
+          "id": "fc_2",
+          "status": "completed"
+        }
+      ],
+      "response_id": "resp_2",
+      "request_id": null
+    },
+    {
+      "usage": {
+        "requests": 1,
+        "input_tokens": 400,
+        "input_tokens_details": [
+          {
+            "cache_write_tokens": 0,
+            "cached_tokens": 256,
+            "cache_write_tokens_details": null
+          }
+        ],
+        "output_tokens": 40,
+        "output_tokens_details": [
+          {
+            "reasoning_tokens": 0
+          }
+        ],
+        "total_tokens": 440,
+        "request_usage_entries": []
+      },
+      "output": [
+        {
+          "arguments": "{\"order_id\": \"A-1042\", \"amount\": 59.0}",
+          "call_id": "call_3",
+          "name": "issue_refund",
+          "type": "function_call",
+          "id": "fc_3",
+          "status": "completed"
+        }
+      ],
+      "response_id": "resp_3",
+      "request_id": null
+    },
+    {
+      "usage": {
+        "requests": 1,
+        "input_tokens": 400,
+        "input_tokens_details": [
+          {
+            "cache_write_tokens": 0,
+            "cached_tokens": 256,
+            "cache_write_tokens_details": null
+          }
+        ],
+        "output_tokens": 40,
+        "output_tokens_details": [
+          {
+            "reasoning_tokens": 0
+          }
+        ],
+        "total_tokens": 440,
+        "request_usage_entries": []
+      },
+      "output": [
+        {
+          "id": "msg_1",
+          "content": [
+            {
+              "annotations": [],
+              "text": "Your refund R-77 of $59.00 for order A-1042 has been issued.",
+              "type": "output_text"
+            }
+          ],
+          "role": "assistant",
+          "status": "completed",
+          "type": "message"
+        }
+      ],
+      "response_id": "resp_4",
+      "request_id": null
+    }
+  ],
+  "context": {
+    "usage": {
+      "requests": 4,
+      "input_tokens": 1600,
+      "input_tokens_details": [
+        {
+          "cache_write_tokens": 0,
+          "cached_tokens": 1024,
+          "cache_write_tokens_details": null
+        }
+      ],
+      "output_tokens": 160,
+      "output_tokens_details": [
+        {
+          "reasoning_tokens": 0
+        }
+      ],
+      "total_tokens": 1760,
+      "request_usage_entries": [
+        {
+          "input_tokens": 400,
+          "output_tokens": 40,
+          "total_tokens": 440,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 256,
+            "cache_write_tokens_details": null
+          },
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "input_tokens": 400,
+          "output_tokens": 40,
+          "total_tokens": 440,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 256,
+            "cache_write_tokens_details": null
+          },
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "input_tokens": 400,
+          "output_tokens": 40,
+          "total_tokens": 440,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 256,
+            "cache_write_tokens_details": null
+          },
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "input_tokens": 400,
+          "output_tokens": 40,
+          "total_tokens": 440,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 256,
+            "cache_write_tokens_details": null
+          },
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          }
+        }
+      ]
+    },
+    "approvals": {},
+    "tool_invocations": {
+      "call_1": {
+        "type": "function_call",
+        "approval_scope": "ef443f6bcab3d31246e84d8d42555f5cbcbce3ec459f15bb567d875f579b8d9c",
+        "fingerprint": "c2f8d50284dd1402fffcabeff56ed0cbf38030483b56186b64ad7fdff36aeb18",
+        "executed": true,
+        "completed": true
+      },
+      "call_2": {
+        "type": "function_call",
+        "approval_scope": "a34b341d4aa8c8177e0db18c5625acf02af5edfa4b8460a695b5a54a8d9af7e6",
+        "fingerprint": "8eb170529ae2d8efed99500949baaefd4a7b6f5ac40b97b17f9bb69197bc16bf",
+        "executed": true,
+        "completed": true
+      },
+      "call_3": {
+        "type": "function_call",
+        "approval_scope": "8f21cefd4121e99d01c9f8f37d2213253ca49d74de2ec3421b70fb0e87d4e780",
+        "fingerprint": "9e6c578e0dc35211e4f90cbf55adb99f1680bb97e61685c1c026bbb57ebb0a82",
+        "executed": true,
+        "completed": true
+      }
+    },
+    "context": null,
+    "context_meta": {
+      "original_type": "none",
+      "serialized_via": "none",
+      "requires_deserializer": false,
+      "omitted": false
+    }
+  },
+  "tool_use_tracker": {
+    "support": [
+      "lookup_order",
+      "check_refund_policy",
+      "issue_refund"
+    ]
+  },
+  "max_turns": 10,
+  "no_active_agent_run": true,
+  "input_guardrail_results": [],
+  "output_guardrail_results": [],
+  "tool_input_guardrail_results": [],
+  "tool_output_guardrail_results": [],
+  "conversation_id": null,
+  "previous_response_id": null,
+  "auto_previous_response_id": false,
+  "generated_prompt_cache_key": null,
+  "reasoning_item_id_policy": null,
+  "nested_history_owned_session_item_refs": [],
+  "generated_session_item_indexes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "generated_items": [
+    {
+      "type": "tool_call_item",
+      "raw_item": {
+        "arguments": "{\"order_id\": \"A-1042\"}",
+        "call_id": "call_1",
+        "name": "lookup_order",
+        "type": "function_call",
+        "id": "fc_1",
+        "status": "completed"
+      },
+      "agent": {
+        "name": "support"
+      },
+      "tool_name": "lookup_order",
+      "description": "",
+      "tool_origin": {
+        "type": "function"
+      }
+    },
+    {
+      "type": "tool_call_output_item",
+      "raw_item": {
+        "call_id": "call_1",
+        "output": "{'status': 'delivered', 'total': 59.0}",
+        "type": "function_call_output"
+      },
+      "agent": {
+        "name": "support"
+      },
+      "output": {
+        "status": "delivered",
+        "total": 59.0
+      },
+      "tool_origin": {
+        "type": "function"
+      }
+    },
+    {
+      "type": "tool_call_item",
+      "raw_item": {
+        "arguments": "{\"order_id\": \"A-1042\", \"reason\": \"damaged\"}",
+        "call_id": "call_2",
+        "name": "check_refund_policy",
+        "type": "function_call",
+        "id": "fc_2",
+        "status": "completed"
+      },
+      "agent": {
+        "name": "support"
+      },
+      "tool_name": "check_refund_policy",
+      "description": "",
+      "tool_origin": {
+        "type": "function"
+      }
+    },
+    {
+      "type": "tool_call_output_item",
+      "raw_item": {
+        "call_id": "call_2",
+        "output": "eligible",
+        "type": "function_call_output"
+      },
+      "agent": {
+        "name": "support"
+      },
+      "output": "eligible",
+      "tool_origin": {
+        "type": "function"
+      }
+    },
+    {
+      "type": "tool_call_item",
+      "raw_item": {
+        "arguments": "{\"order_id\": \"A-1042\", \"amount\": 59.0}",
+        "call_id": "call_3",
+        "name": "issue_refund",
+        "type": "function_call",
+        "id": "fc_3",
+        "status": "completed"
+      },
+      "agent": {
+        "name": "support"
+      },
+      "tool_name": "issue_refund",
+      "description": "",
+      "tool_origin": {
+        "type": "function"
+      }
+    },
+    {
+      "type": "tool_call_output_item",
+      "raw_item": {
+        "call_id": "call_3",
+        "output": "{'refund_id': 'R-77'}",
+        "type": "function_call_output"
+      },
+      "agent": {
+        "name": "support"
+      },
+      "output": {
+        "refund_id": "R-77"
+      },
+      "tool_origin": {
+        "type": "function"
+      }
+    },
+    {
+      "type": "message_output_item",
+      "raw_item": {
+        "id": "msg_1",
+        "content": [
+          {
+            "annotations": [],
+            "text": "Your refund R-77 of $59.00 for order A-1042 has been issued.",
+            "type": "output_text"
+          }
+        ],
+        "role": "assistant",
+        "status": "completed",
+        "type": "message"
+      },
+      "agent": {
+        "name": "support"
+      }
+    }
+  ],
+  "session_items": [
+    {
+      "type": "tool_call_item",
+      "raw_item": {
+        "arguments": "{\"order_id\": \"A-1042\"}",
+        "call_id": "call_1",
+        "name": "lookup_order",
+        "type": "function_call",
+        "id": "fc_1",
+        "status": "completed"
+      },
+      "agent": {
+        "name": "support"
+      },
+      "tool_name": "lookup_order",
+      "description": "",
+      "tool_origin": {
+        "type": "function"
+      }
+    },
+    {
+      "type": "tool_call_output_item",
+      "raw_item": {
+        "call_id": "call_1",
+        "output": "{'status': 'delivered', 'total': 59.0}",
+        "type": "function_call_output"
+      },
+      "agent": {
+        "name": "support"
+      },
+      "output": {
+        "status": "delivered",
+        "total": 59.0
+      },
+      "tool_origin": {
+        "type": "function"
+      }
+    },
+    {
+      "type": "tool_call_item",
+      "raw_item": {
+        "arguments": "{\"order_id\": \"A-1042\", \"reason\": \"damaged\"}",
+        "call_id": "call_2",
+        "name": "check_refund_policy",
+        "type": "function_call",
+        "id": "fc_2",
+        "status": "completed"
+      },
+      "agent": {
+        "name": "support"
+      },
+      "tool_name": "check_refund_policy",
+      "description": "",
+      "tool_origin": {
+        "type": "function"
+      }
+    },
+    {
+      "type": "tool_call_output_item",
+      "raw_item": {
+        "call_id": "call_2",
+        "output": "eligible",
+        "type": "function_call_output"
+      },
+      "agent": {
+        "name": "support"
+      },
+      "output": "eligible",
+      "tool_origin": {
+        "type": "function"
+      }
+    },
+    {
+      "type": "tool_call_item",
+      "raw_item": {
+        "arguments": "{\"order_id\": \"A-1042\", \"amount\": 59.0}",
+        "call_id": "call_3",
+        "name": "issue_refund",
+        "type": "function_call",
+        "id": "fc_3",
+        "status": "completed"
+      },
+      "agent": {
+        "name": "support"
+      },
+      "tool_name": "issue_refund",
+      "description": "",
+      "tool_origin": {
+        "type": "function"
+      }
+    },
+    {
+      "type": "tool_call_output_item",
+      "raw_item": {
+        "call_id": "call_3",
+        "output": "{'refund_id': 'R-77'}",
+        "type": "function_call_output"
+      },
+      "agent": {
+        "name": "support"
+      },
+      "output": {
+        "refund_id": "R-77"
+      },
+      "tool_origin": {
+        "type": "function"
+      }
+    },
+    {
+      "type": "message_output_item",
+      "raw_item": {
+        "id": "msg_1",
+        "content": [
+          {
+            "annotations": [],
+            "text": "Your refund R-77 of $59.00 for order A-1042 has been issued.",
+            "type": "output_text"
+          }
+        ],
+        "role": "assistant",
+        "status": "completed",
+        "type": "message"
+      },
+      "agent": {
+        "name": "support"
+      }
+    }
+  ],
+  "current_step": null,
+  "last_model_response": {
+    "usage": {
+      "requests": 1,
+      "input_tokens": 400,
+      "input_tokens_details": [
+        {
+          "cache_write_tokens": 0,
+          "cached_tokens": 256,
+          "cache_write_tokens_details": null
+        }
+      ],
+      "output_tokens": 40,
+      "output_tokens_details": [
+        {
+          "reasoning_tokens": 0
+        }
+      ],
+      "total_tokens": 440,
+      "request_usage_entries": []
+    },
+    "output": [
+      {
+        "id": "msg_1",
+        "content": [
+          {
+            "annotations": [],
+            "text": "Your refund R-77 of $59.00 for order A-1042 has been issued.",
+            "type": "output_text"
+          }
+        ],
+        "role": "assistant",
+        "status": "completed",
+        "type": "message"
+      }
+    ],
+    "response_id": "resp_4",
+    "request_id": null
+  },
+  "last_processed_response": null,
+  "current_turn_persisted_item_count": 0,
+  "trace": null
+}

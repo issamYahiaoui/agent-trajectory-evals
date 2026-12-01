@@ -12,3 +12,9 @@ build/
 .env
 .env.*
 !.env.example
+out/
+site/dist/
+demo/walkthrough/out/
+node_modules/
+base.json
+head.json

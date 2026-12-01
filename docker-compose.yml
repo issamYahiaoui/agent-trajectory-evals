@@ -1,0 +1,34 @@
+# docker compose up                    run the sample agent's trajectory tests, report in ./out
+# docker compose --profile obs up      the same, plus Grafana (http://localhost:3000) receiving
+#                                      gen_ai.evaluation.result events over OTLP
+#                                      (`make obs` stamps the current commit on them)
+services:
+  trail:
+    build: .
+    image: trail:local
+    volumes:
+      - ./out:/out
+
+  trail-obs:
+    profiles: [obs]
+    image: trail:local
+    build: .
+    depends_on: [lgtm]
+    volumes:
+      - ./out:/out
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+      OTEL_SERVICE_NAME: trail
+      TRAIL_COMMIT: ${TRAIL_COMMIT:-}
+    command: ["--trail-otel"]
+
+  lgtm:
+    profiles: [obs]
+    image: grafana/otel-lgtm:0.41.2
+    ports:
+      - "3000:3000"
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - ./ops/grafana/dashboards:/otel-lgtm/dashboards/trail:ro
+      - ./ops/grafana/provisioning/trail.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/trail.yaml:ro

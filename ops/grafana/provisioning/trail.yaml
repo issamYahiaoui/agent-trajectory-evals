@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: "Trail"
+    folder: "Trail"
+    type: file
+    options:
+      path: /otel-lgtm/dashboards/trail

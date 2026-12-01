@@ -1,0 +1,41 @@
+{
+  "commit": "32b99aff1613",
+  "date": "2026-12-01",
+  "machine": "x86_64, 4 CPUs, Linux, Python 3.12.3",
+  "command": "make bench",
+  "throughput_c1": {
+    "p50": 18177.297147872312,
+    "p95": 12606.104637274088,
+    "runs": 30,
+    "unit": "trajectories/s",
+    "per_run": 500
+  },
+  "throughput_otel": {
+    "p50": 1635.4780453672265,
+    "p95": 977.8946522696583,
+    "runs": 30,
+    "unit": "trajectories/s",
+    "per_run": 200
+  },
+  "plugin_overhead": {
+    "p50": 0.3466794150000001,
+    "p95": 0.9241811300000002,
+    "runs": 30,
+    "unit": "ms/test",
+    "tests_per_suite": 200
+  },
+  "provider_separation": {
+    "fake_model_delay_ms": 5.0,
+    "model_calls": 4,
+    "agent_run_ms": {
+      "p50": 20.959161,
+      "p95": 23.50676,
+      "runs": 30
+    },
+    "assertions_ms": {
+      "p50": 0.073608,
+      "p95": 0.08874,
+      "runs": 30
+    }
+  }
+}

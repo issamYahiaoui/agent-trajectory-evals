@@ -1,0 +1,161 @@
+name: "Trail score diff"
+description: "Run trajectory assertions with trajassert, compare the score with the base branch, and comment the change on the pull request."
+author: "Issam Yahiaoui"
+branding:
+  icon: "git-pull-request"
+  color: "green"
+
+inputs:
+  python:
+    description: "Python interpreter that has trajassert and your agent's dependencies installed."
+    default: "python"
+  pytest-args:
+    description: "Arguments passed to pytest, for example the path of your agent tests."
+    default: ""
+  working-directory:
+    description: "Directory to run pytest in, relative to the repository root."
+    default: "."
+  threshold:
+    description: "Allowed drop in suite score as a fraction (0.02 = 2 percentage points) before the step fails."
+    default: "0"
+  base-ref:
+    description: "Branch to compare with. Defaults to the pull request's base branch."
+    default: ""
+  base-score-file:
+    description: "Use this score file for the base instead of running the suite on the base branch."
+    default: ""
+  comment:
+    description: "Post or update one comment with the diff on the pull request."
+    default: "true"
+  fail-on-test-failure:
+    description: "Also fail when tests fail on the head branch, not only when the score drops."
+    default: "false"
+  github-token:
+    description: "Token used to comment. Needs pull-requests: write."
+    default: ${{ github.token }}
+
+outputs:
+  score:
+    description: "Suite score on the head branch, 0 to 1."
+    value: ${{ steps.diff.outputs.score }}
+  base-score:
+    description: "Suite score on the base branch, empty when there was none."
+    value: ${{ steps.diff.outputs.base-score }}
+  report:
+    description: "Path of the HTML report for the head branch."
+    value: ${{ steps.head.outputs.report }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: head
+      name: Run the suite on the head branch
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        PYTHON: ${{ inputs.python }}
+        PYTEST_ARGS: ${{ inputs.pytest-args }}
+        # On pull_request, GITHUB_SHA is the merge commit; stamp the PR's own head instead.
+        TRAIL_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/trail"
+        set +e
+        # shellcheck disable=SC2086 # pytest-args is a list of arguments
+        "$PYTHON" -m pytest $PYTEST_ARGS -p no:cacheprovider \
+          --trail-score="$RUNNER_TEMP/trail/head.json" --trail-html="$RUNNER_TEMP/trail/report.html"
+        echo "exit=$?" >> "$GITHUB_OUTPUT"
+        echo "report=$RUNNER_TEMP/trail/report.html" >> "$GITHUB_OUTPUT"
+
+    - id: base
+      name: Run the suite on the base branch
+      shell: bash
+      env:
+        PYTHON: ${{ inputs.python }}
+        PYTEST_ARGS: ${{ inputs.pytest-args }}
+        WORKDIR: ${{ inputs.working-directory }}
+        BASE_REF: ${{ inputs.base-ref || github.base_ref }}
+        BASE_SCORE: ${{ inputs.base-score-file }}
+      run: |
+        if [ -n "$BASE_SCORE" ]; then
+          cp "$BASE_SCORE" "$RUNNER_TEMP/trail/base.json"
+          exit 0
+        fi
+        if [ -z "$BASE_REF" ]; then
+          echo "::notice::No base branch to compare with; reporting the head score only."
+          exit 0
+        fi
+        git fetch --no-tags --depth=1 origin "$BASE_REF"
+        git worktree add --detach "$RUNNER_TEMP/trail/base-tree" FETCH_HEAD
+        TRAIL_COMMIT=$(git rev-parse FETCH_HEAD)
+        export TRAIL_COMMIT
+        cd "$RUNNER_TEMP/trail/base-tree/$WORKDIR"
+        # shellcheck disable=SC2086
+        "$PYTHON" -m pytest $PYTEST_ARGS -p no:cacheprovider -q \
+          --trail-score="$RUNNER_TEMP/trail/base.json" || true
+        cd - > /dev/null
+        git worktree remove --force "$RUNNER_TEMP/trail/base-tree"
+
+    - id: diff
+      name: Compare scores
+      shell: bash
+      env:
+        PYTHON: ${{ inputs.python }}
+        THRESHOLD: ${{ inputs.threshold }}
+      run: |
+        set +e
+        "$PYTHON" -m trajassert.cli diff "$RUNNER_TEMP/trail/base.json" "$RUNNER_TEMP/trail/head.json" \
+          --threshold "$THRESHOLD" --missing-base-ok --markdown "$RUNNER_TEMP/trail/comment.md" > /dev/null
+        status=$?
+        set -e
+        if [ "$status" -gt 1 ]; then
+          echo "::error::trajassert could not compare the scores (exit $status)."
+          exit "$status"
+        fi
+        cat "$RUNNER_TEMP/trail/comment.md" >> "$GITHUB_STEP_SUMMARY"
+        "$PYTHON" - <<'PY' >> "$GITHUB_OUTPUT"
+        import os
+        from pathlib import Path
+        from trajassert.domain.score import ScoreFile
+        trail = Path(os.environ["RUNNER_TEMP"]) / "trail"
+        print(f"score={ScoreFile.model_validate_json((trail / 'head.json').read_text()).score:.4f}")
+        base = trail / "base.json"
+        found = ScoreFile.model_validate_json(base.read_text()) if base.exists() else None
+        print(f"base-score={found.score:.4f}" if found and found.tests else "base-score=")
+        PY
+        echo "dropped=$status" >> "$GITHUB_OUTPUT"
+
+    - name: Comment on the pull request
+      if: inputs.comment == 'true' && github.event.pull_request.number
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+      run: |
+        body_file="$RUNNER_TEMP/trail/comment.md"
+        existing=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
+          --jq '[.[] | select(.body | contains("<!-- trail-score-diff -->")) | .id][0] // empty' || true)
+        if [ -n "$existing" ]; then
+          gh api -X PATCH "repos/$REPO/issues/comments/$existing" -F "body=@$body_file" > /dev/null \
+            || echo "::warning::Could not update the Trail comment (read-only token on a fork?)."
+        else
+          gh api -X POST "repos/$REPO/issues/$PR/comments" -F "body=@$body_file" > /dev/null \
+            || echo "::warning::Could not post the Trail comment (read-only token on a fork?)."
+        fi
+
+    - name: Apply the threshold
+      shell: bash
+      env:
+        DROPPED: ${{ steps.diff.outputs.dropped }}
+        TESTS_EXIT: ${{ steps.head.outputs.exit }}
+        FAIL_ON_TESTS: ${{ inputs.fail-on-test-failure }}
+        THRESHOLD: ${{ inputs.threshold }}
+      run: |
+        if [ "$DROPPED" = "1" ]; then
+          echo "::error::Trail score dropped by more than $THRESHOLD."
+          exit 1
+        fi
+        if [ "$FAIL_ON_TESTS" = "true" ] && [ "$TESTS_EXIT" != "0" ]; then
+          echo "::error::Trajectory tests failed on the head branch (pytest exit $TESTS_EXIT)."
+          exit 1
+        fi
