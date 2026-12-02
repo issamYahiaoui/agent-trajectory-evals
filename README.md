@@ -59,8 +59,8 @@ raw results are in [`bench/results.json`](bench/results.json), with the machine
 | Metric | Value | How it was measured |
 |---|---|---|
 | Source | 2,459 lines of Python in 31 files | `scc src` |
-| Tests | 1,238 lines of Python in 11 files | `scc tests` |
-| Test suite | 132 tests, 99.5% line coverage, 5.96 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
+| Tests | 1,284 lines of Python in 12 files | `scc tests` |
+| Test suite | 134 tests, 99.5% line coverage, 5.66 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
 | Runtime dependencies | 3 (pydantic, pydantic-settings, pytest) | `[project.dependencies]` |
 | Docker image | 230 MB | `docker image inspect` of the demo image (`docker compose build`) |
 | Trajectories asserted per second, C1 JSON | p50 18,177/s, p95 12,606/s | parse + 7 checks, 30 runs of 500; p95 is the slow-tail rate |
@@ -121,12 +121,16 @@ flowchart LR
    [`examples/sample_agent`](examples/sample_agent) in [`trail.yml`](.github/workflows/trail.yml):
 
    ```yaml
-   - uses: issamYahiaoui/agent-trajectory-evals@main
+   - uses: issamYahiaoui/agent-trajectory-evals@v0
      with:
        python: .venv/bin/python
        pytest-args: tests/agent
        threshold: "0.02"   # allow a 2-point drop
    ```
+
+   `@v0` moves to each `v0.x.y` release; pin a full tag such as `@v0.1.0` (or a commit SHA)
+   to stay on one version. This repository's own workflow uses `./` to test the pull request's
+   code.
 
 A judge, when you need one, sits behind a port and only extracts facts: `expect(run,
 judge=...).fact("gave_ticket", "Did the agent give a ticket number?")` asks a yes/no question
