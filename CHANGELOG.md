@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.1.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.0.0...v0.1.0) (2026-12-02)
+
+### Features
+
+* add C1 trajectory model and generated JSON Schema ([5792c42](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/5792c4287280d1f9eee15e3e4e3eaeca86a5510c))
+* add fluent trajectory assertions with step-level failure messages ([b02579d](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/b02579d73d24f8e8288d3190eecf995c378550cd))
+* GitHub Action that posts the pull-request score diff, run on a sample agent ([17809d4](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/17809d45e2264d19e369fd81221257f53a3f827b))
+* Grafana dashboard for trajectory scores per commit, commit from TRAIL_COMMIT ([32b99af](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/32b99aff1613a918d241debfb8050b31bcc2505d))
+* judge port with a deterministic fake and an OpenAI-compatible adapter ([4385f27](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/4385f27c020e4a388186e07623e1ca6495f7299e))
+* load C1 JSON and OpenTelemetry GenAI spans (OTLP JSON) into trajectories ([f63d658](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/f63d658281b6d94c2b47f464fdf78e4cf80cb413))
+* merge score file and HTML report across pytest-xdist workers ([67b1009](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/67b1009dd6311b3c03fcaf5bc5f4e28a7d2a3f4c))
+* native loaders for Pydantic AI, LangGraph, OpenAI Agents SDK and Claude Agent SDK ([3b2a84d](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/3b2a84d0d5f8cd08d521d084ec77de3123cb33da))
+* pytest plugin with agent_run fixture, score file, HTML report and evaluation events ([3589fd2](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/3589fd236f629acd32306c4bead60167f289fe3b))
+
+### Bug Fixes
+
+* report test durations from pytest's own timing, anchor each run in the HTML report ([32e7c73](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/32e7c738c1244dd81930034760c65977424eb6a9))
+* stamp the PR head and base commits on their own score files in the Action ([223ac00](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/223ac008891d618a659d00fa057d9825d6d153b1))
+
+### Performance Improvements
+
+* benchmarks and generated stats behind make bench and make stats ([9ef11bc](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/9ef11bc9728af6fd65ce4b02c7bc47731f072089))
+
 Releases are cut by semantic-release when commits land on `main`; each entry below is
 generated from the conventional commits since the previous release. Versions stay below
 1.0.0 until the public API is stable (a breaking change bumps the minor version).
