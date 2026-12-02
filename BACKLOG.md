@@ -3,7 +3,7 @@
 Ranked, top first. One item per session, delivered completely with tests and docs, then
 ticked. New ideas go at the bottom.
 
-- [ ] **Merge results under pytest-xdist.** Why: the score file and HTML report are written per
+- [x] **Merge results under pytest-xdist.** Why: the score file and HTML report are written per
   worker today, which the README lists as a limit. Done when: `pytest -n 2` on the sample suite
   writes the same score file (tests, checks, outcomes) as `-n 0`, covered by a pytester test.
 - [ ] **Moving `v0` tag for the Action.** Why: users have to pin `@main`, which moves with every
