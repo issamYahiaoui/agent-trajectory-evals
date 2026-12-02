@@ -137,13 +137,14 @@ jobs:
             exit 1
           }
           [ -n "$URL" ] || fail "wrangler printed no workers.dev URL"
+          # -L: Workers static assets redirect /page.html to /page (html_handling auto-trailing-slash).
           for attempt in 1 2 3 4 5; do
-            curl -fsS "$URL/" -o index.html && break
+            curl -fsSL "$URL/" -o index.html && break
             sleep 10
           done
           grep -q "Trail" index.html || fail "$URL/ does not serve the Trail page"
-          curl -fsS "$URL/report.html" | grep -q "Trail report" || fail "$URL/report.html is broken"
-          curl -fsS "$URL/score.json" | python3 -c "import json,sys; assert json.load(sys.stdin)['tests']" \
+          curl -fsSL "$URL/report.html" | grep -q "Trail report" || fail "$URL/report.html is broken"
+          curl -fsSL "$URL/score.json" | python3 -c "import json,sys; assert json.load(sys.stdin)['tests']" \
             || fail "$URL/score.json is not a score file"
           echo "Deployed and verified: $URL" >> "$GITHUB_STEP_SUMMARY"
 
