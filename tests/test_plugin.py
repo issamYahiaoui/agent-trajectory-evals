@@ -192,3 +192,55 @@ def test_otlp_provider_builds(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://127.0.0.1:9")
     provider = telemetry.otlp_logger_provider()
     provider.shutdown()
+
+
+def _comparable(score: ScoreFile) -> list[tuple[str, str, list[tuple[str, str, bool, int | None]]]]:
+    """What must match between serial and xdist runs: tests, outcomes and every check."""
+    return [
+        (
+            test.nodeid,
+            test.outcome,
+            [
+                (run.run_id, c.name, c.passed, c.offending_step)
+                for run in test.runs
+                for c in run.checks
+            ],
+        )
+        for test in score.tests
+    ]
+
+
+def test_xdist_merges_workers_into_one_score_file(suite: pytest.Pytester) -> None:
+    suite.makepyfile(test_more=SUITE.replace("def test_", "def test_more_"))
+    serial = suite.runpytest("-n", "0", "--trail-score=serial.json", "--trail-commit=abc123")
+    serial.assert_outcomes(passed=4, failed=6, skipped=2, errors=2)
+    parallel = suite.runpytest(
+        "-n", "2", "--trail-score=xdist.json", "--trail-html=xdist.html", "--trail-commit=abc123"
+    )
+    parallel.assert_outcomes(passed=4, failed=6, skipped=2, errors=2)
+    one = ScoreFile.model_validate_json((suite.path / "serial.json").read_text())
+    two = ScoreFile.model_validate_json((suite.path / "xdist.json").read_text())
+    assert len(two.tests) == 12
+    assert _comparable(two) == _comparable(one)
+    assert two.counts == one.counts == (8, 18)
+    assert "score 44.4%: 8/18 checks passed across 8 run(s) in 12 test(s)" in parallel.stdout.str()
+    html = (suite.path / "xdist.html").read_text()
+    assert html.count('<tr class="offending"><td>3</td>') == 2
+    assert html.count("<details") == 12
+
+
+def test_suite_recorder_dump_and_merge_round_trip(suite: pytest.Pytester) -> None:
+    from trajassert.adapters.loaders import load  # noqa: PLC0415
+    from trajassert.application.recording import SuiteRecorder, TestRecorder  # noqa: PLC0415
+
+    worker = SuiteRecorder()
+    late, early = TestRecorder("t::late"), TestRecorder("t::early")
+    late.open(load(suite.path / "run.json"), judge=None).never_called("issue_refund")
+    worker.add(late, "failed", 0.1, order=1)
+    worker.add(early, "passed", 0.2, order=0)
+    controller = SuiteRecorder(commit="abc")
+    controller.merge(worker.dump())
+    assert [t.record.nodeid for t in controller.finished] == ["t::early", "t::late"]
+    restored = controller.finished[1].chains[0]
+    assert restored.results == late.chains[0].results
+    assert restored.trajectory == late.chains[0].trajectory

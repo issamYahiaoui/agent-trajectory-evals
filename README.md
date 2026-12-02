@@ -38,6 +38,9 @@ def test_refund(agent_run):
 pytest --trail-html=report.html --trail-score=score.json
 ```
 
+With `pytest-xdist` (`pytest -n auto ...`) the workers hand their results to the controller,
+which writes one merged score file and report in collection order.
+
 From a clone, `make dev test` runs everything, and `docker compose up` runs the sample agent's
 suite into `./out/` with nothing installed but Docker.
 
@@ -55,9 +58,9 @@ raw results are in [`bench/results.json`](bench/results.json), with the machine
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 2,356 lines of Python in 31 files | `scc src` |
-| Tests | 1,194 lines of Python in 11 files | `scc tests` |
-| Test suite | 130 tests, 99.7% line coverage, 5.79 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
+| Source | 2,459 lines of Python in 31 files | `scc src` |
+| Tests | 1,238 lines of Python in 11 files | `scc tests` |
+| Test suite | 132 tests, 99.5% line coverage, 5.96 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
 | Runtime dependencies | 3 (pydantic, pydantic-settings, pytest) | `[project.dependencies]` |
 | Docker image | 230 MB | `docker image inspect` of the demo image (`docker compose build`) |
 | Trajectories asserted per second, C1 JSON | p50 18,177/s, p95 12,606/s | parse + 7 checks, 30 runs of 500; p95 is the slow-tail rate |
@@ -192,8 +195,6 @@ the test files you already have, and a number on the pull request.
 - **Your agent is nondeterministic and you test against live models.** Trail asserts on the run
   you give it; it does not sample, retry or average. Record runs (for example through
   `llm-replay-proxy`) or accept flaky tests.
-- **You run tests with `pytest-xdist`.** The score file and report are written per process and
-  are not merged across workers yet.
 - **Your trajectories carry data you cannot write to CI logs.** Failure messages quote tool
   arguments and answers.
 

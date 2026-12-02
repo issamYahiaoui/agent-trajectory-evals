@@ -2,13 +2,20 @@
 
 The pytest plugin drives this: one `TestRecorder` per test, filled by the `agent_run`
 fixture, and a `SuiteRecorder` that keeps every finished test for the reports.
+
+Under pytest-xdist each worker has its own `SuiteRecorder`; `dump` turns it into JSON the
+worker hands back, and the controller's recorder `merge`s every worker's dump, so the score
+file and the HTML report cover the whole session.
 """
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
+from pydantic import BaseModel, ConfigDict
+
 from trajassert.application.ports import Judge
 from trajassert.assertions import TrajectoryAssertions
+from trajassert.domain.checks import CheckResult
 from trajassert.domain.score import CheckRecord, Outcome, RunRecord, ScoreFile, TestRecord
 from trajassert.domain.trajectory import Trajectory
 
@@ -58,6 +65,66 @@ def _run_record(chain: TrajectoryAssertions) -> RunRecord:
 class FinishedTest:
     record: TestRecord
     chains: list[TrajectoryAssertions]
+    order: int = 0
+
+
+class _Wire(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class _WireCheck(_Wire):
+    name: str
+    passed: bool
+    message: str
+    offending_step: int | None
+    related_steps: tuple[int, ...]
+
+
+class _WireChain(_Wire):
+    trajectory: Trajectory
+    results: list[_WireCheck]
+
+
+class _WireTest(_Wire):
+    record: TestRecord
+    chains: list[_WireChain]
+    order: int
+
+
+class _WorkerDump(_Wire):
+    tests: list[_WireTest]
+
+
+def _to_wire(test: FinishedTest) -> _WireTest:
+    return _WireTest(
+        record=test.record,
+        order=test.order,
+        chains=[
+            _WireChain(
+                trajectory=chain.trajectory,
+                results=[
+                    _WireCheck(
+                        name=r.name,
+                        passed=r.passed,
+                        message=r.message,
+                        offending_step=r.offending_step,
+                        related_steps=r.related_steps,
+                    )
+                    for r in chain.results
+                ],
+            )
+            for chain in test.chains
+        ],
+    )
+
+
+def _from_wire(test: _WireTest) -> FinishedTest:
+    chains: list[TrajectoryAssertions] = []
+    for wire in test.chains:
+        chain = TrajectoryAssertions(wire.trajectory, soft=True)
+        chain.results = [CheckResult(**check.model_dump()) for check in wire.results]
+        chains.append(chain)
+    return FinishedTest(test.record, chains, test.order)
 
 
 @dataclass(slots=True)
@@ -67,10 +134,23 @@ class SuiteRecorder:
     commit: str | None = None
     finished: list[FinishedTest] = field(default_factory=list[FinishedTest])
 
-    def add(self, recorder: TestRecorder, outcome: Outcome, duration_s: float) -> TestRecord:
+    def add(
+        self, recorder: TestRecorder, outcome: Outcome, duration_s: float, *, order: int = 0
+    ) -> TestRecord:
+        """Record a finished test; `order` is its collection index, which sorts the reports."""
         record = recorder.record(outcome, duration_s)
-        self.finished.append(FinishedTest(record, list(recorder.chains)))
+        self.finished.append(FinishedTest(record, list(recorder.chains), order))
         return record
+
+    def dump(self) -> str:
+        """Everything recorded so far as JSON, for an xdist worker to hand to the controller."""
+        return _WorkerDump(tests=[_to_wire(test) for test in self.finished]).model_dump_json()
+
+    def merge(self, dumped: str) -> None:
+        """Add a worker's `dump`, keeping the tests in collection order."""
+        tests = _WorkerDump.model_validate_json(dumped).tests
+        self.finished.extend(_from_wire(test) for test in tests)
+        self.finished.sort(key=lambda test: test.order)
 
     def score_file(self, now: datetime | None = None) -> ScoreFile:
         return ScoreFile(
