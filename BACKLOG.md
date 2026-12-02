@@ -6,7 +6,7 @@ ticked. New ideas go at the bottom.
 - [x] **Merge results under pytest-xdist.** Why: the score file and HTML report are written per
   worker today, which the README lists as a limit. Done when: `pytest -n 2` on the sample suite
   writes the same score file (tests, checks, outcomes) as `-n 0`, covered by a pytester test.
-- [ ] **Moving `v0` tag for the Action.** Why: users have to pin `@main`, which moves with every
+- [x] **Moving `v0` tag for the Action.** Why: users have to pin `@main`, which moves with every
   merge. Done when: the release workflow force-updates `v0` to each `v0.x.y` release, and the
   README and `trail.yml` example use `@v0`.
 - [ ] **Redaction before anything leaves the test.** Why: failure messages, the HTML report and
