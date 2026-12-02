@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.1](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.1.0...v0.1.1) (2026-12-02)
+
+### Bug Fixes
+
+* **deploy:** follow redirects in the smoke test ([3710d66](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/3710d665b5efe4d987d2114940b72a7c13b64326))
+
 ## [0.1.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.0.0...v0.1.0) (2026-12-02)
 
 ### Features
