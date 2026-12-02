@@ -9,12 +9,16 @@ Registered through the `pytest11` entry point, so installing `trajassert` is eno
 Every check in a test runs (soft assertions), the test fails at the end listing each failed
 check, and the session writes what was asked for: `--trail-score`, `--trail-html`,
 `--trail-otel`. pytest's own `--junitxml` gets the check counts as test properties.
+
+Under pytest-xdist the workers write nothing: each hands its results to the controller,
+which merges them in collection order and writes one score file, report and set of events.
 """
 
 import os
 import subprocess
 from collections.abc import Generator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -27,6 +31,8 @@ from trajassert.domain.score import Outcome
 from trajassert.domain.trajectory import Trajectory
 
 _SUITE = pytest.StashKey[SuiteRecorder]()
+_ORDER = pytest.StashKey[dict[str, int]]()
+_WORKER_KEY = "trajassert"
 _TEST = pytest.StashKey[TestRecorder]()
 _FIXTURE = "agent_run"
 
@@ -100,6 +106,25 @@ def pytest_configure(config: pytest.Config) -> None:
     config.stash[_SUITE] = SuiteRecorder(commit=_commit(config))
 
 
+def _worker_output(config: pytest.Config) -> dict[str, Any] | None:
+    """The dict an xdist worker sends back to the controller, or None outside a worker."""
+    output: dict[str, Any] | None = getattr(config, "workeroutput", None)
+    return output
+
+
+def pytest_collection_finish(session: pytest.Session) -> None:
+    session.config.stash[_ORDER] = {item.nodeid: i for i, item in enumerate(session.items)}
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_testnodedown(node: Any) -> None:
+    """xdist controller: merge what a finished worker recorded."""
+    # Any: xdist's WorkerController; xdist is optional, so it is not imported here.
+    output: dict[str, Any] = getattr(node, "workeroutput", None) or {}
+    if dumped := output.get(_WORKER_KEY):
+        node.config.stash[_SUITE].merge(dumped)
+
+
 @pytest.fixture
 def trail_judge() -> Judge | None:
     """The judge `agent_run` hands to `.fact()`. Override it in a conftest to supply one."""
@@ -142,7 +167,9 @@ def pytest_runtest_makereport(
     if outcome is None or _FIXTURE not in getattr(item, "fixturenames", ()):
         return report
     recorder = item.stash.get(_TEST, None) or TestRecorder(item.nodeid)
-    record = item.config.stash[_SUITE].add(recorder, outcome, call.duration)
+    order = item.config.stash.get(_ORDER, None)
+    index = order.get(item.nodeid, 0) if order else 0
+    record = item.config.stash[_SUITE].add(recorder, outcome, call.duration, order=index)
     passed, total = record.counts
     # junitxml reads properties from the teardown report, which copies the item's.
     item.user_properties.extend(
@@ -156,6 +183,9 @@ def pytest_sessionfinish(session: pytest.Session) -> None:
     config = session.config
     suite = config.stash.get(_SUITE, None)
     if suite is None:
+        return
+    if (worker := _worker_output(config)) is not None:
+        worker[_WORKER_KEY] = suite.dump()
         return
     score = suite.score_file()
     if path := config.getoption("--trail-score"):
