@@ -31,7 +31,8 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          # semantic-release 26 requires Node >=26.13; the app itself stays on Node 22.
+          node-version: 26
       - uses: astral-sh/setup-uv@v6
       - name: Baseline tag so the first release is 0.x
         run: |
