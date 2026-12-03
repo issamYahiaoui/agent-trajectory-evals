@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trail playground</title>
+<meta name="description" content="Edit an agent run and its trajectory assertions, and see pass or fail with the explanation. Runs the trajassert package in your browser.">
+<link rel="icon" href="../logo-light.svg">
+<link rel="stylesheet" href="playground.css">
+</head>
+<body>
+<header class="top">
+  <a class="home" href="../">👣 Trail</a>
+  <span class="title">Playground</span>
+  <button type="button" id="theme" class="ghost" aria-label="Switch between light and dark theme">Theme</button>
+</header>
+<main>
+  <p class="lead">Edit a recorded agent run and the assertions about it. The verdict comes from the
+  real <code>trajassert</code> package running in your browser with Pyodide. Nothing you type
+  leaves this page: no server, no storage, no analytics.</p>
+
+  <fieldset class="presets">
+    <legend>Examples</legend>
+    <div id="presets" class="preset-row"></div>
+  </fieldset>
+
+  <div class="grid">
+    <section aria-labelledby="run-label">
+      <label id="run-label" for="trajectory">Run: C1 JSON, OpenTelemetry spans, or an SDK's recorded output</label>
+      <textarea id="trajectory" spellcheck="false" autocapitalize="off" autocomplete="off" rows="18"></textarea>
+    </section>
+    <section aria-labelledby="assert-label">
+      <label id="assert-label" for="assertions">Assertions, one or more per line</label>
+      <textarea id="assertions" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9"></textarea>
+      <p class="hint">Available: <code>called</code>, <code>never_called</code>, <code>called_before</code>,
+      <code>max_steps</code>, <code>tool_args</code>, <code>final_answer</code>, <code>cost_under</code>.
+      Arguments are literals. Results update as you type; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs now.</p>
+      <button type="button" id="run">Run assertions</button>
+    </section>
+  </div>
+
+  <section class="result" aria-labelledby="result-label">
+    <h2 id="result-label">Result</h2>
+    <p id="status" class="status" data-state="loading" role="status">Loading…</p>
+    <p id="error" class="error" role="alert" hidden></p>
+    <p id="summary" class="summary" aria-live="polite"></p>
+    <ol id="checks" class="checks"></ol>
+    <h3>Steps</h3>
+    <p id="run-meta" class="muted"></p>
+    <ol id="steps" class="steps" start="0"></ol>
+  </section>
+</main>
+<footer><a href="../">Trail home</a> · <a href="https://github.com/issamYahiaoui/agent-trajectory-evals">Source</a></footer>
+<script type="module" src="playground.js"></script>
+</body>
+</html>

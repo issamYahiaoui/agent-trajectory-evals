@@ -1,0 +1,157 @@
+// The Trail playground. presets.json (written by scripts/build_site.py) holds the examples, the
+// result the package gave for each at build time, and the wheel of this exact version. The page
+// shows that recorded result at once, labelled as recorded, then loads the wheel into Pyodide and
+// from then on every verdict is computed live in the browser. Nothing is sent anywhere.
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  presets: $('presets'), trajectory: $('trajectory'), assertions: $('assertions'), run: $('run'),
+  status: $('status'), error: $('error'), summary: $('summary'), checks: $('checks'),
+  steps: $('steps'), meta: $('run-meta'), theme: $('theme'),
+};
+const MAX_CHARS = 1_000_000;
+let config = null;
+let engine = null;
+let pending = null;
+
+function setStatus(state, text) {
+  els.status.dataset.state = state;
+  els.status.textContent = text;
+}
+
+function el(tag, props = {}, text) {
+  const node = Object.assign(document.createElement(tag), props);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function describeStep(step) {
+  if (step.type === 'llm_call') return `model ${step.name}`;
+  const args = Object.entries(step.arguments).map(([k, v]) => `${k}=${JSON.stringify(v)}`);
+  return `${step.name}(${args.join(', ')})`;
+}
+
+function render(result) {
+  els.error.hidden = !result.error;
+  els.error.textContent = result.error ?? '';
+  els.checks.replaceChildren();
+  els.steps.replaceChildren();
+  els.meta.textContent = '';
+  const checks = result.checks ?? [];
+  const failed = checks.filter((c) => !c.passed);
+  els.summary.textContent = result.error ? '' :
+    `${checks.length - failed.length} passed, ${failed.length} failed` +
+    (failed.length ? '' : ' ✓');
+  for (const check of checks) {
+    const item = el('li', { className: 'check' });
+    item.dataset.passed = String(check.passed);
+    item.append(el('span', { className: 'verdict' }, check.passed ? '✓ pass ' : '✗ fail '));
+    item.append(el('code', {}, check.name));
+    item.append(el('span', { className: 'muted' }, ` · line ${check.line}`));
+    item.append(check.passed ? el('div', {}, check.message) : el('pre', {}, check.explanation));
+    els.checks.append(item);
+  }
+  if (!result.run) return;
+  const run = result.run;
+  els.meta.textContent = `Format ${run.format} · run ${run.run_id} · task ${run.task_id} · ` +
+    `${run.steps.length} steps · stopped: ${run.stop_reason} · cost $${run.cost_usd}`;
+  const offending = new Set(failed.map((c) => c.offending_step).filter((i) => i !== null));
+  for (const step of run.steps) {
+    const item = el('li', {}, `[${step.index}] ${describeStep(step)}` +
+      (step.error ? `  !! ${step.error}` : ''));
+    if (offending.has(step.index)) {
+      item.className = 'offending';
+      item.setAttribute('aria-label', `Step ${step.index}, offending step`);
+    }
+    els.steps.append(item);
+  }
+}
+
+function evaluate() {
+  const trajectory = els.trajectory.value;
+  if (trajectory.length > MAX_CHARS) {
+    render({ error: `Run: longer than ${MAX_CHARS.toLocaleString()} characters`, checks: [] });
+    return;
+  }
+  try {
+    render(JSON.parse(engine(trajectory, els.assertions.value)));
+  } catch (error) {
+    render({ error: `The engine failed: ${error.message ?? error}`, checks: [] });
+  }
+}
+
+function schedule() {
+  if (!engine) {
+    setStatus('loading', 'Edited. The Python engine is still loading; the result updates when it is ready.');
+    return;
+  }
+  clearTimeout(pending);
+  pending = setTimeout(evaluate, 250);
+}
+
+function choose(preset, button) {
+  for (const other of els.presets.querySelectorAll('button')) {
+    other.setAttribute('aria-pressed', String(other === button));
+  }
+  els.trajectory.value = preset.trajectory;
+  els.assertions.value = preset.assertions;
+  if (engine) {
+    evaluate();
+  } else {
+    render(preset.recorded);
+  }
+}
+
+async function loadEngine() {
+  const { loadPyodide } = await import(config.pyodide + 'pyodide.mjs');
+  const pyodide = await loadPyodide({ indexURL: config.pyodide });
+  await pyodide.loadPackage(['pydantic', 'micropip']);
+  pyodide.globals.set('wheel_url', new URL(config.wheel, location.href).href);
+  // No dependency resolution: pydantic comes from Pyodide, and pytest is not needed here.
+  await pyodide.runPythonAsync('import micropip\nawait micropip.install(wheel_url, deps=False)');
+  return pyodide.pyimport('trajassert.playground').run_json;
+}
+
+function setUpTheme() {
+  const current = () => document.documentElement.dataset.theme ??
+    (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const label = () => { els.theme.textContent = current() === 'dark' ? 'Light theme' : 'Dark theme'; };
+  label();
+  els.theme.addEventListener('click', () => {
+    document.documentElement.dataset.theme = current() === 'dark' ? 'light' : 'dark';
+    label();
+  });
+}
+
+async function main() {
+  setUpTheme();
+  config = await (await fetch('presets.json')).json();
+  config.presets.forEach((preset, i) => {
+    const button = el('button', { type: 'button' }, preset.title);
+    button.addEventListener('click', () => choose(preset, button));
+    els.presets.append(button);
+    if (i === 0) choose(preset, button);
+  });
+  setStatus('recorded', `Recorded result from trajassert ${config.version}, computed when this ` +
+    'site was built. Loading the live engine (Pyodide)…');
+  els.trajectory.addEventListener('input', schedule);
+  els.assertions.addEventListener('input', schedule);
+  els.run.addEventListener('click', () => (engine ? evaluate() : schedule()));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      els.run.click();
+    }
+  });
+  try {
+    engine = await loadEngine();
+  } catch (error) {
+    setStatus('error', `Could not load the Python engine (${error.message ?? error}). ` +
+      'The result shown is the recorded one.');
+    return;
+  }
+  setStatus('live', `Live: trajassert ${config.version} running in your browser with Pyodide.`);
+  evaluate();
+}
+
+main().catch((error) => setStatus('error', `The playground failed to start: ${error.message ?? error}`));

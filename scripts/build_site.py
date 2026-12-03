@@ -3,17 +3,51 @@
 One page with the pitch, the demo, the walkthrough video, quickstart and links, plus the
 latest HTML report and score file from the sample agent, generated here so the site always
 shows what the released code does. Run with `make site`.
+
+The playground (site/playground/) is copied to /playground/ with this version's wheel, which
+the page loads into Pyodide, and presets.json: each example with the result the package gives
+for it now, shown while the live engine loads.
 """
 
 import html
+import json
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
+
+from trajassert.playground import evaluate
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "site" / "dist"
 REPO = "https://github.com/issamYahiaoui/agent-trajectory-evals"
+PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/"
+REFUND_CHECKS = """called("lookup_order")
+called_before("check_refund_policy", "issue_refund")
+tool_args("issue_refund", where={"order_id": "A-1042", "amount": 59.0})
+never_called("delete_account")
+max_steps(8)
+final_answer(contains=["refund", "A-1042"])
+cost_under(0.01)
+"""
+PRESETS = (
+    ("Refund that follows policy", "examples/support_refund.trajectory.json", REFUND_CHECKS),
+    (
+        "Refund before the policy check",
+        "examples/support_refund_skips_policy.trajectory.json",
+        REFUND_CHECKS,
+    ),
+    (
+        "OpenTelemetry spans",
+        "tests/fixtures/otel.otlp.json",
+        """# Spans in the OpenTelemetry GenAI format load the same way.
+called("lookup_order", times=1)
+called_before("check_refund_policy", "issue_refund")
+final_answer(contains="R-77")
+""",
+    ),
+)
 QUICKSTART = """pip install "trajassert @ git+https://github.com/issamYahiaoui/agent-trajectory-evals"
 
 # test_agent.py
@@ -42,7 +76,8 @@ img.banner{{border:0}}.links{{display:flex;flex-wrap:wrap;gap:8px 20px}}
 <picture><source srcset="banner-dark.svg" media="(prefers-color-scheme: dark)">
 <img class="banner" src="banner-light.svg"
  alt="Trail: pytest assertions for what an agent did"></picture>
-<p class="links"><a href="{repo}">Source</a><a href="report.html">Latest report</a>
+<p class="links"><a href="playground/"><strong>Try it in your browser</strong></a>
+<a href="{repo}">Source</a><a href="report.html">Latest report</a>
 <a href="score.json">Score file</a><a href="{repo}/blob/main/CHANGELOG.md">Changelog</a>
 <span class="muted">version {version}</span></p>
 <h2>Demo</h2>
@@ -73,6 +108,29 @@ def _version() -> str:
     return "unknown"
 
 
+def _playground(version: str) -> None:
+    out = DIST / "playground"
+    shutil.copytree(ROOT / "site" / "playground", out)
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(["uv", "build", "--wheel", "--out-dir", tmp], cwd=ROOT, check=True)
+        (wheel,) = Path(tmp).glob("trajassert-*.whl")
+        shutil.copy(wheel, out / wheel.name)
+    presets: list[dict[str, object]] = []
+    for title, path, assertions in PRESETS:
+        trajectory = (ROOT / path).read_text(encoding="utf-8")
+        result = evaluate(trajectory, assertions)
+        presets.append(
+            {
+                "title": title,
+                "trajectory": trajectory,
+                "assertions": assertions,
+                "recorded": result.model_dump(mode="json"),
+            }
+        )
+    config = {"version": version, "wheel": wheel.name, "pyodide": PYODIDE, "presets": presets}
+    (out / "presets.json").write_text(json.dumps(config), encoding="utf-8")
+
+
 def main() -> int:
     if DIST.exists():
         shutil.rmtree(DIST)
@@ -100,6 +158,7 @@ def main() -> int:
     for name in ("banner-light.svg", "banner-dark.svg", "logo-light.svg", "demo.gif", "demo.png"):
         shutil.copy(ROOT / "assets" / name, DIST / name)
     shutil.copy(ROOT / "docs" / "walkthrough.mp4", DIST / "walkthrough.mp4")
+    _playground(_version())
     page = PAGE.format(
         repo=REPO,
         version=html.escape(_version()),
