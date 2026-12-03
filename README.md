@@ -60,9 +60,9 @@ raw results are in [`bench/results.json`](bench/results.json), with the machine
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 2,685 lines of Python in 32 files | `scc src` |
+| Source | 2,693 lines of Python in 32 files | `scc src` |
 | Tests | 1,440 lines of Python in 14 files | `scc tests` |
-| Test suite | 167 tests, 99.6% line coverage, 5.96 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
+| Test suite | 167 tests, 99.6% line coverage, 6.14 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
 | Runtime dependencies | 3 (pydantic, pydantic-settings, pytest) | `[project.dependencies]` |
 | Docker image | 230 MB | `docker image inspect` of the demo image (`docker compose build`) |
 | Trajectories asserted per second, C1 JSON | p50 18,177/s, p95 12,606/s | parse + 7 checks, 30 runs of 500; p95 is the slow-tail rate |
@@ -174,9 +174,12 @@ pass or fail with the same explanation pytest would print, the offending step hi
   `node site/playground.e2e.mjs URL` drives it in Chromium (CI does, and so does the deploy
   smoke test).
 - The site, the playground and the HTML report share one black and white look: greys only,
-  dark by default with a light theme one click away, and every pass or fail shown as a shape and
-  a word, so nothing depends on telling colours apart. The stylesheet and fonts (SIL OFL) live
-  in `site/`.
+  dark by default with a light theme one click away (the sun icon in the header), and every pass
+  or fail shown as a shape and a word, so nothing depends on telling colours apart. Code, failure
+  explanations and step tables are framed blocks with a copy button; tables sort by any column.
+  The stylesheet, its script and the fonts (SIL OFL) live in `site/`. The end-to-end test also
+  measures every page at 375, 768 and 1440px in both themes: one left and one right edge, the
+  same spacing between sections, and block text 16px from the frame.
 
 ## Design decisions and tradeoffs
 

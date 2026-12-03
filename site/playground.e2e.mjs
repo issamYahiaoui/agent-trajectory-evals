@@ -3,8 +3,10 @@
 // It checks the default example's result, the live engine, an edited assertion that fails with
 // the offending step marked, a second preset, a readable input error, the keyboard shortcut and
 // the phone layout, then the black and white theme on every page: dark by default whatever the
-// system preference, a switch to light that is remembered, and the shared header. Exits
-// non-zero on the first failure.
+// system preference, an icon switch to light that is remembered, and the shared header. Last,
+// the layout of every page at 375, 768 and 1440px: one left and one right edge, the section
+// rhythm (88, 12, 24px) and blocks whose text starts 16px in. Exits non-zero on the first
+// failure.
 import { createRequire } from 'node:module';
 
 // Playwright is resolved like require() would (global install or NODE_PATH), not as an ESM dep.
@@ -43,8 +45,11 @@ async function desktop(browser) {
   await waitForSummary(page, '1 passed, 1 failed');
   const explanation = await page.textContent('.check[data-passed="false"] pre');
   check(explanation.includes('called at step 3'), 'an edited assertion fails and names step 3');
-  const marked = await page.textContent('#steps li.offending');
-  check(marked.includes('[3] issue_refund'), 'the offending step is highlighted in the steps');
+  const marked = await page.locator('#steps tr.offending td').allTextContents();
+  check(
+    marked[0] === '3' && marked[2].startsWith('issue_refund'),
+    'the offending step is highlighted in the steps table',
+  );
 
   await page.click('text=Refund before the policy check');
   await waitForSummary(page, '5 passed, 2 failed');
@@ -89,21 +94,91 @@ async function themes(browser) {
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   for (const path of ['/', '/playground/', '/report.html', '/404.html']) {
     await page.goto(`${base}${path}`);
-    check(await page.evaluate(() => !document.documentElement.dataset.theme), `${path} opens dark`);
+    check(await page.evaluate(() => document.documentElement.dataset.theme !== 'light'), `${path} opens dark`);
     check(await background() === 'rgb(10, 10, 10)', `${path} has the dark page colour`);
-    for (const name of ['GitHub', 'All projects']) {
-      check(await page.locator('header.top a', { hasText: name }).count() === 1, `${path} links ${name}`);
-    }
+    const header = await page.locator('header.top a, header.top button').allTextContents();
+    check(
+      JSON.stringify(header.map((t) => t.trim())) === JSON.stringify(['Trail', 'All projects', 'GitHub', '']),
+      `${path} header: name, All projects, GitHub, then the theme icon`,
+    );
+    const label = await page.getAttribute('header.top button.theme', 'aria-label');
+    check(label === 'Light theme', `${path} theme switch is an icon labelled "${label}"`);
   }
   await page.goto(`${base}/playground/`);
-  await page.click('[data-theme-toggle]');
+  await page.click('header.top button.theme');
   check(await page.evaluate(() => document.documentElement.dataset.theme) === 'light', 'the switch turns light on');
   check(await background() === 'rgb(255, 255, 255)', 'the light theme has a white page');
   await page.goto(`${base}/`);
   check(await page.evaluate(() => document.documentElement.dataset.theme) === 'light', 'the light theme is remembered');
-  await page.click('[data-theme-toggle]');
-  check(await page.evaluate(() => !document.documentElement.dataset.theme), 'the switch goes back to dark');
+  await page.click('header.top button.theme');
+  check(await page.evaluate(() => document.documentElement.dataset.theme !== 'light'), 'the switch goes back to dark');
   await context.close();
+}
+
+// Measures every page with getBoundingClientRect. Edges and gaps must match to the pixel.
+function measure() {
+  const box = (el) => el.getBoundingClientRect();
+  const main = document.querySelector('main');
+  const style = getComputedStyle(main);
+  const left = box(main).left + parseFloat(style.paddingLeft);
+  const right = box(main).right - parseFloat(style.paddingRight);
+  const icon = box(document.querySelector('header .theme'));
+  const misses = [];
+  const near = (what, got, want) => {
+    if (Math.abs(got - want) > 0.5) misses.push(`${what}: ${got.toFixed(1)} instead of ${want.toFixed(1)}`);
+  };
+  near('brand left edge', box(document.querySelector('header .brand')).left, left);
+  near('h1 left edge', box(main.querySelector('h1')).left, left);
+  // The icon (20px, centred in its 44px button), not the button, sits on the right edge.
+  near('theme icon right edge', icon.right - 12, right);
+  const centres = [...document.querySelectorAll('header .brand, header nav a, header .theme')]
+    .map((el) => box(el).top + box(el).height / 2);
+  centres.forEach((centre, i) => near(`header item ${i} centre line`, centre, centres[0]));
+  for (const section of main.querySelectorAll(':scope > .section')) {
+    const id = section.getAttribute('aria-labelledby');
+    near(`#${id} starts after the last section`, box(section).top - box(section.previousElementSibling).bottom, 88);
+    const shown = [...section.children].filter((el) => getComputedStyle(el).display !== 'none');
+    near(`#${id} heading to intro`, box(shown[1]).top - box(shown[0]).bottom, 12);
+    for (let i = 2; i < shown.length; i++) {
+      near(`#${id} intro to content`, box(shown[i]).top - box(shown[i - 1]).bottom, 24);
+    }
+  }
+  for (const block of main.querySelectorAll('.block')) {
+    const outer = box(block);
+    if (outer.left < left - 0.5 || outer.right > right + 0.5) misses.push('a block crosses the page edges');
+    const caption = block.querySelector('figcaption');
+    const range = document.createRange();
+    range.selectNodeContents(caption.firstElementChild?.matches('button, input') === false ? caption.firstElementChild : caption);
+    const text = range.getClientRects()[0];
+    // 16px in from the inner edge of the 1px border.
+    if (text) near(`"${caption.textContent.slice(0, 20)}" starts 16px in`, text.left - outer.left - 1, 16);
+    const copy = caption.querySelector('.copy');
+    if (copy) {
+      range.selectNodeContents(copy);
+      near('Copy ends 16px in', outer.right - 1 - range.getBoundingClientRect().right, 16);
+    }
+  }
+  const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  if (overflow > 0) misses.push(`the page scrolls sideways by ${overflow}px`);
+  return misses;
+}
+
+async function layout(browser) {
+  for (const width of [375, 768, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    for (const theme of ['dark', 'light']) {
+      for (const path of ['/', '/playground/', '/report.html', '/404.html']) {
+        await page.goto(`${base}${path}`);
+        if (theme === 'light') await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+        if (path === '/playground/') await waitForSummary(page, '7 passed, 0 failed');
+        await page.evaluate(() => document.fonts.ready);
+        const misses = await page.evaluate(measure);
+        check(misses.length === 0, `${path} at ${width}px, ${theme}: edges, rhythm and insets (${misses.join('; ')})`);
+      }
+    }
+    await context.close();
+  }
 }
 
 const browser = await chromium.launch();
@@ -111,6 +186,7 @@ try {
   await desktop(browser);
   await phone(browser);
   await themes(browser);
+  await layout(browser);
 } finally {
   await browser.close();
 }

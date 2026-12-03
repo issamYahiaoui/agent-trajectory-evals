@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from trajassert.playground import evaluate
 
@@ -49,25 +50,38 @@ final_answer(contains="R-77")
 """,
     ),
 )
-QUICKSTART = """pip install "trajassert @ git+https://github.com/issamYahiaoui/agent-trajectory-evals"
+QUICKSTART = (
+    (
+        "Install",
+        "sh",
+        'pip install "trajassert @ git+https://github.com/issamYahiaoui/agent-trajectory-evals"',
+    ),
+    (
+        "test_agent.py",
+        "python",
+        """def test_refund(agent_run):
+    agent_run("runs/refund.json").called("lookup_order").never_called("delete_account")""",
+    ),
+    ("Run", "sh", "pytest --trail-html=report.html"),
+)
+BLOCK = (
+    '<figure class="block"><figcaption>{title}</figcaption>'
+    '<pre><code data-lang="{lang}">{code}</code></pre></figure>'
+)
 
-# test_agent.py
-def test_refund(agent_run):
-    agent_run("runs/refund.json").called("lookup_order").never_called("delete_account")
-
-pytest --trail-html=report.html"""
-
+STACK = "https://agent-stack.mr-issam-yahiaoui.workers.dev"
 HEADER = f"""<a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
 <a class="brand" href="/">Trail</a>
-<nav aria-label="Links"><a href="{REPO}" data-keep>GitHub</a>
-<a href="https://agent-stack.mr-issam-yahiaoui.workers.dev" data-keep>All projects</a></nav>
-<button type="button" class="theme" data-theme-toggle>Light</button>
+<nav aria-label="Links"><a href="{STACK}" data-keep>All projects</a>
+<a href="{REPO}" data-keep>GitHub</a></nav>
+<button class="theme" type="button" aria-label="Light theme"></button>
 </div></header>"""
 ASSETS = """<link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/ink.css">
 <link rel="stylesheet" href="/trail.css">
-<script src="/theme.js"></script>"""
+<script src="/theme.js"></script>
+<script src="/ink.js" defer></script>"""
 HEAD = f"""<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 {ASSETS}"""
@@ -90,26 +104,31 @@ request.</p>
 </section>
 <section class="section" aria-labelledby="demo">
 <h2 id="demo">Demo</h2>
+<p class="intro">A passing suite, a regression caught at the step that broke the policy, and the
+score diff the Action posts on the pull request.</p>
 <img class="media" src="/demo.gif" width="960" height="540" alt="Trajectory tests passing, a
  regression failing with the offending step marked, and the score diff the GitHub Action posts">
 </section>
 <section class="section" aria-labelledby="walkthrough">
 <h2 id="walkthrough">Walkthrough</h2>
+<p class="intro">Two minutes, end to end: record a run, assert on it, read the report, gate the
+pull request.</p>
 <video class="media" src="/walkthrough.mp4" controls preload="metadata" poster="/demo.png"
  width="1280" height="720"></video>
 </section>
 <section class="section" aria-labelledby="quickstart">
 <h2 id="quickstart">Quickstart</h2>
-<pre class="out">{quickstart}</pre>
-<p class="muted">Runs load from C1 JSON, OpenTelemetry GenAI spans, Pydantic AI, LangGraph, the
+<p class="intro">Runs load from C1 JSON, OpenTelemetry GenAI spans, Pydantic AI, LangGraph, the
 OpenAI Agents SDK and the Claude Agent SDK. The <a href="{repo}#readme">README</a> has the full
 picture and the limits.</p>
+<div class="blocks">{quickstart}</div>
 </section>
 <section class="section" aria-labelledby="latest">
 <h2 id="latest">Latest sample-agent run</h2>
-<pre class="out">{summary}</pre>
-<p class="links"><a href="/report.html">HTML report</a><a href="/score.json">Score file</a>
-<a href="{repo}/blob/main/CHANGELOG.md">Changelog</a></p>
+<p class="intro">{summary}. The full <a href="/report.html">HTML report</a> shows every step;
+the <a href="/score.json">score file</a> is what the Action compares; the
+<a href="{repo}/blob/main/CHANGELOG.md">changelog</a> lists each release.</p>
+{tests}
 </section>
 </main>
 <footer class="foot"><div class="wrap"><span>trajassert {version}</span>
@@ -129,10 +148,12 @@ NOT_FOUND = f"""<!doctype html>
 <div class="actions"><a class="btn" href="/">Back to Trail</a>
 <a class="btn outline" href="/playground/">Open the playground</a></div>
 </section></main>
+<footer class="foot"><div class="wrap"><span>Trail</span>
+<span>MIT licence · <a href="{REPO}">Source</a></span></div></footer>
 </body></html>
 """
 
-SHARED = ("ink.css", "fonts", "trail.css", "theme.js", "favicon.svg")
+SHARED = ("ink.css", "ink.js", "fonts", "trail.css", "theme.js", "favicon.svg")
 REPORT_HEADER = re.compile(r'<header class="bar">.*?</header>', re.S)
 
 
@@ -149,6 +170,36 @@ def _site_report(path: Path) -> None:
     page = page.replace("<style>", ASSETS + "<style>", 1)
     page = REPORT_HEADER.sub(lambda _: HEADER, page, count=1)
     path.write_text(page, encoding="utf-8")
+
+
+def _quickstart() -> str:
+    return "".join(
+        BLOCK.format(title=html.escape(title), lang=lang, code=html.escape(code))
+        for title, lang, code in QUICKSTART
+    )
+
+
+def _tests_table(score: dict[str, Any]) -> str:
+    """Rows of the score file as a sortable, filterable data table."""
+    rows: list[str] = []
+    for test in score["tests"]:
+        checks = [c for run in test["runs"] for c in run["checks"]]
+        passed = sum(c["passed"] for c in checks)
+        state = "ok" if test["outcome"] == "passed" else "fail"
+        name = str(test["nodeid"]).rsplit("::", 1)[-1]
+        rows.append(
+            f"<tr><td><code>{html.escape(name)}</code></td>"
+            f'<td><span class="state {state}">{html.escape(test["outcome"])}</span></td>'
+            f'<td class="num">{passed}/{len(checks)}</td><td class="num">{len(test["runs"])}</td>'
+            f'<td class="num">{test["duration_s"] * 1000:.1f}</td></tr>'
+        )
+    return (
+        '<figure class="block"><figcaption>score.json</figcaption>'
+        '<div class="scroll"><table class="data" data-filter="Filter tests"><thead><tr>'
+        '<th>Test</th><th>Outcome</th><th class="num">Checks</th><th class="num">Runs</th>'
+        '<th class="num">ms</th></tr></thead>'
+        f"<tbody>{''.join(rows)}</tbody></table></div></figure>"
+    )
 
 
 def _version() -> str:
@@ -221,8 +272,9 @@ def main() -> int:
         header=HEADER,
         repo=REPO,
         version=html.escape(_version()),
-        quickstart=html.escape(QUICKSTART),
-        summary=html.escape(summary),
+        quickstart=_quickstart(),
+        summary=html.escape(summary[:1].upper() + summary[1:]),
+        tests=_tests_table(json.loads((DIST / "score.json").read_text(encoding="utf-8"))),
     )
     (DIST / "index.html").write_text(page, encoding="utf-8")
     (DIST / "404.html").write_text(NOT_FOUND, encoding="utf-8")

@@ -7,19 +7,21 @@
 <meta name="description" content="Edit an agent run and its trajectory assertions, and see pass or fail with the explanation. Runs the trajassert package in your browser.">
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/ink.css">
+<link rel="stylesheet" href="/trail.css">
 <link rel="stylesheet" href="playground.css">
 <script src="/theme.js"></script>
+<script src="/ink.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
 <a class="brand" href="/">Trail</a>
-<nav aria-label="Links"><a href="https://github.com/issamYahiaoui/agent-trajectory-evals" data-keep>GitHub</a>
-<a href="https://agent-stack.mr-issam-yahiaoui.workers.dev" data-keep>All projects</a></nav>
-<button type="button" class="theme" data-theme-toggle>Light</button>
+<nav aria-label="Links"><a href="https://agent-stack.mr-issam-yahiaoui.workers.dev" data-keep>All projects</a>
+<a href="https://github.com/issamYahiaoui/agent-trajectory-evals" data-keep>GitHub</a></nav>
+<button class="theme" type="button" aria-label="Light theme"></button>
 </div></header>
 <main id="main" class="wrap">
-  <section class="intro">
+  <section class="hero">
     <p class="eyebrow">Playground</p>
     <h1>Assert what an agent <span class="fade">did</span>.</h1>
     <p class="lead">Edit a recorded agent run and the assertions about it. The verdict comes from the
@@ -27,41 +29,48 @@
     leaves this page or is stored: no server, no analytics. Only the theme choice is remembered.</p>
   </section>
 
-  <fieldset class="presets">
-    <legend class="label">Examples</legend>
-    <div id="presets" class="chips"></div>
-  </fieldset>
+  <div class="bench">
+    <fieldset class="presets">
+      <legend class="label">Examples</legend>
+      <div id="presets" class="chips"></div>
+    </fieldset>
 
-  <div class="play">
-    <section class="field" aria-labelledby="run-label">
-      <label id="run-label" for="trajectory">Run: C1 JSON, OpenTelemetry spans, or an SDK's recorded output</label>
-      <textarea id="trajectory" class="textarea" spellcheck="false" autocapitalize="off" autocomplete="off" rows="18"></textarea>
-    </section>
-    <section class="stack" aria-labelledby="assert-label">
+    <div class="play">
       <div class="field">
-        <label id="assert-label" for="assertions">Assertions, one or more per line</label>
-        <textarea id="assertions" class="textarea" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9"></textarea>
+        <label for="trajectory">Run: C1 JSON, OpenTelemetry spans, or an SDK's recorded output</label>
+        <textarea id="trajectory" class="textarea" spellcheck="false" autocapitalize="off" autocomplete="off" rows="18"></textarea>
       </div>
-      <p class="meta">Available: <code>called</code>, <code>never_called</code>, <code>called_before</code>,
-      <code>max_steps</code>, <code>tool_args</code>, <code>final_answer</code>, <code>cost_under</code>.
-      Arguments are literals. Results update as you type; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs now.</p>
-      <div><button type="button" id="run" class="btn">Run assertions</button></div>
-    </section>
+      <div class="stack">
+        <div class="field">
+          <label for="assertions">Assertions, one or more per line</label>
+          <textarea id="assertions" class="textarea" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9"></textarea>
+        </div>
+        <p class="meta prose">Available: <code>called</code>, <code>never_called</code>, <code>called_before</code>,
+        <code>max_steps</code>, <code>tool_args</code>, <code>final_answer</code>, <code>cost_under</code>.
+        Arguments are literals. Results update as you type; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs now.</p>
+        <div><button type="button" id="run" class="btn">Run assertions</button></div>
+      </div>
+    </div>
   </div>
 
-  <section class="result" aria-labelledby="result-label">
+  <section class="section" aria-labelledby="result-label">
     <h2 id="result-label">Result</h2>
     <p id="status" class="status state warn" data-state="loading" role="status">Loading…</p>
-    <p id="error" class="out error" role="alert" hidden></p>
-    <p id="summary" class="summary" aria-live="polite"></p>
-    <ol id="checks" class="checks"></ol>
-    <h3>Steps</h3>
-    <p id="run-meta" class="meta"></p>
-    <ol id="steps" class="steps" start="0"></ol>
+    <div class="blocks">
+      <p id="error" class="out error" role="alert" hidden></p>
+      <p id="summary" class="summary" aria-live="polite"></p>
+      <div id="checks" class="blocks"></div>
+      <figure class="block" id="steps-block">
+        <figcaption id="run-meta">Steps</figcaption>
+        <div class="scroll"><table class="data" id="steps"><thead><tr>
+          <th class="num">#</th><th>Type</th><th>Call</th><th>Note</th>
+        </tr></thead><tbody></tbody></table></div>
+      </figure>
+    </div>
   </section>
 </main>
 <footer class="foot"><div class="wrap"><a href="/">Trail home</a>
-<a href="https://github.com/issamYahiaoui/agent-trajectory-evals">Source</a></div></footer>
+<span>MIT licence · <a href="https://github.com/issamYahiaoui/agent-trajectory-evals">Source</a></span></div></footer>
 <script type="module" src="playground.js"></script>
 </body>
 </html>

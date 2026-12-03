@@ -1,6 +1,6 @@
 {
   "source": {
-    "code": 2685,
+    "code": 2693,
     "files": 32
   },
   "tests": {
@@ -15,7 +15,7 @@
   "suite": {
     "count": 167,
     "line_coverage": 99.6,
-    "wall_s": 5.96
+    "wall_s": 6.14
   },
   "docker_image_mb": 230
 }
