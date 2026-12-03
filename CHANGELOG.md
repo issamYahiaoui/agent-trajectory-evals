@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.3.0...v0.4.0) (2026-12-03)
+
+### Features
+
+* **playground:** show checks and steps as shared blocks ([3a77a67](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/3a77a672f9942b8b187ec1aae80570fdbc2540ea))
+* **site:** show the quickstart and latest run as shared blocks ([fd7b83e](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/fd7b83e4f041e44c2286de8038a81a4cc1362760))
+
 ## [0.3.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.2.0...v0.3.0) (2026-12-03)
 
 ### Features
