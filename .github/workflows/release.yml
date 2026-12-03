@@ -146,7 +146,13 @@ jobs:
           curl -fsSL "$URL/report.html" | grep -q "Trail report" || fail "$URL/report.html is broken"
           curl -fsSL "$URL/score.json" | python3 -c "import json,sys; assert json.load(sys.stdin)['tests']" \
             || fail "$URL/score.json is not a score file"
-          echo "Deployed and verified: $URL" >> "$GITHUB_STEP_SUMMARY"
+          curl -fsSL "$URL/playground/" | grep -q "Trail playground" || fail "$URL/playground/ is broken"
+          curl -fsSL "$URL/playground/presets.json" | python3 -c "import json,sys; assert json.load(sys.stdin)['presets']" \
+            || fail "$URL/playground/presets.json is not the playground config"
+          npm install --global playwright@1.63.0
+          npx playwright install --with-deps chromium
+          NODE_PATH="$(npm root -g)" node site/playground.e2e.mjs "$URL" || fail "the live playground test failed"
+          echo "Deployed and verified: $URL (playground: $URL/playground/)" >> "$GITHUB_STEP_SUMMARY"
 
   publish-pypi:
     # Configured but disabled for now: set the
