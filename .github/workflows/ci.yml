@@ -52,6 +52,29 @@ jobs:
           docker compose run --rm trail
           test -s out/score.json && test -s out/report.html
 
+  playground:
+    name: Playground in a browser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        run: |
+          uv sync --locked
+          npm install --global playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Build the site
+        run: make site
+      - name: Drive the playground in Chromium
+        run: |
+          python3 -m http.server 8000 --directory site/dist >/dev/null 2>&1 &
+          NODE_PATH="$(npm root -g)" node site/playground.e2e.mjs http://localhost:8000
+
   numbers:
     name: By the numbers
     runs-on: ubuntu-latest

@@ -73,12 +73,21 @@ def _first_document(text: str) -> Any:
             raise LoaderError(f"not JSON or JSON Lines ({error})") from error
 
 
+def detect_text_format(text: str) -> Format:
+    """Name the format of JSON or JSON Lines text."""
+    return detect_format(_first_document(text))
+
+
+def load_text(text: str, *, format: Format | None = None) -> Trajectory:
+    """Load one trajectory from JSON or JSON Lines text, detecting its format unless given."""
+    return LOADERS[format or detect_text_format(text)](text)
+
+
 def load(path: str | os.PathLike[str], *, format: Format | None = None) -> Trajectory:
     """Load one trajectory from a file, detecting its format unless `format` is given."""
     text = Path(path).read_text(encoding="utf-8")
-    fmt = format or detect_format(_first_document(text))
     try:
-        return LOADERS[fmt](text)
+        return load_text(text, format=format)
     except LoaderError as error:
         raise LoaderError(f"{path}: {error}") from error
 
@@ -88,6 +97,7 @@ __all__ = [
     "Format",
     "LoaderError",
     "detect_format",
+    "detect_text_format",
     "load",
     "load_c1",
     "load_c1_lines",
@@ -97,4 +107,5 @@ __all__ = [
     "load_otel",
     "load_otel_all",
     "load_pydantic_ai",
+    "load_text",
 ]
