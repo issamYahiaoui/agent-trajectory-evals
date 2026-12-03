@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.1.1...v0.2.0) (2026-12-03)
+
+### Features
+
+* **playground:** engine that parses assertion lines and reports every check ([e098f8c](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/e098f8c974e1b18f71ae000a24c3cb9d2d30485a))
+* **site:** browser playground at /playground running the wheel in Pyodide ([ee99887](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/ee998879ab1ceedf12abd833efba3e0c54d4ae73))
+
 ## [0.1.1](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.1.0...v0.1.1) (2026-12-02)
 
 ### Bug Fixes
