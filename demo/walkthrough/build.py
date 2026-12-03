@@ -22,7 +22,7 @@ ANSI = re.compile(r"\x1b\[([0-9;]*)m")
 # Terminal colours become weights and greys: the video uses the same black and white
 # design as the site, so a failure reads by its words and weight, not by red.
 STYLES = {
-    "31": "font-weight:700;text-decoration:underline",
+    "31": "color:var(--ink);font-weight:700",
     "32": "color:var(--ink)",
     "33": "color:var(--ink-secondary)",
     "36": "color:var(--ink-secondary)",
