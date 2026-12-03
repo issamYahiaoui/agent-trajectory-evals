@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.2.0...v0.3.0) (2026-12-03)
+
+### Features
+
+* **demo:** black and white walkthrough scenes ([298bd13](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/298bd13817ca4cda6ec13875060a43f4814fbc55))
+* **playground:** restyle the playground in black and white ([5a03e62](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/5a03e6262df307ec014a9836cb564d4292207dd8))
+* **report:** black and white HTML report ([72e4fab](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/72e4fabfef95c1e85d480eb7b02dd709214b89eb))
+* **site:** restyle the home and 404 pages in black and white ([86cd583](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/86cd5830f6b0a0062c4c495713b70074610642b5))
+
+### Bug Fixes
+
+* **demo:** show terminal failures in bold, not underlined ([5df5964](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/5df5964244f4de25898ea92af6b4bc4f5e88eb79))
+* **site:** serve the report with the site header and keep it narrow on phones ([4ad3400](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/4ad3400f669f6a289a96cb586a3ff465adf344ec))
+
 ## [0.2.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.1.1...v0.2.0) (2026-12-03)
 
 ### Features
