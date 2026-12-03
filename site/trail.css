@@ -1,8 +1,16 @@
-/* Trail's own layout on top of ink.css. Only ink.css variables: no colour is defined here. */
-.hero { display: grid; gap: var(--space-24); padding-block: var(--space-60) var(--space-40); }
+/* Trail's own layout on top of ink.css. Only ink.css variables: no colour is defined here.
+   Rhythm: the hero starts 60px under the header; every section starts 88px after the last;
+   a heading sits 12px above its intro and the content follows 24px below that. Blocks in one
+   group are 16px apart. Every gap is on the 4-8-12-16-24-32-40-60-88 scale. */
+.hero { padding-top: var(--space-60); }
+.hero > * + * { margin-top: var(--space-24); }
+.hero > .eyebrow + h1, .hero > h1 + .lead { margin-top: var(--space-12); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-12); align-items: center; }
-.section { display: grid; gap: var(--space-16); padding-block: var(--space-40); border-top: 1px solid var(--line); }
-.section > p { max-width: 70ch; }
+.section { margin-top: var(--space-88); }
+.section > * + * { margin-top: var(--space-24); }
+.section > h2 + * { margin-top: var(--space-12); }
+.intro { max-width: 70ch; color: var(--ink-secondary); }
+.blocks { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-16); }
 .media { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius-tile); background: var(--fill); }
-.links { display: flex; flex-wrap: wrap; gap: var(--space-8) var(--space-24); }
-.foot { margin-top: var(--space-40); }
+.block > figcaption:not(:has(.copy)) { padding-inline-end: var(--space-16); }
+.data .state { font-size: inherit; }
