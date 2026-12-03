@@ -1,6 +1,6 @@
 """Benchmarks for the "By the numbers" table. `make bench` runs this and writes results.json.
 
-Rules (STANDARDS 4.13): warm-up first, at least 30 measured runs, a monotonic clock
+Rules: warm-up first, at least 30 measured runs, a monotonic clock
 (perf_counter_ns), p50 and p95 over the runs, never a single or best run, and raw results
 committed beside the table.
 

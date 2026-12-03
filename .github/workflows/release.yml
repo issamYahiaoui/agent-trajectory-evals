@@ -3,7 +3,7 @@ name: Release
 # After CI passes on main: semantic-release cuts the version, CHANGELOG.md and the GitHub
 # Release, and the Action's moving `v0` tag follows it; the demo GIF and walkthrough video are
 # re-rendered; the site is deployed to Cloudflare and smoke-tested. Registry publishing is
-# configured but off until the repo is public.
+# configured but off for now.
 on:
   workflow_run:
     workflows: [CI]
@@ -149,7 +149,7 @@ jobs:
           echo "Deployed and verified: $URL" >> "$GITHUB_STEP_SUMMARY"
 
   publish-pypi:
-    # Configured but disabled until the repository is public (STANDARDS 4.14): set the
+    # Configured but disabled for now: set the
     # repository variable PUBLISH_TO_PYPI=true and a trusted publisher on PyPI to turn it on.
     needs: release
     if: needs.release.outputs.version != '' && vars.PUBLISH_TO_PYPI == 'true'
