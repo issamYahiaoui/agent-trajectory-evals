@@ -1,6 +1,8 @@
 """A self-contained HTML report: every trajectory step by step, failed checks highlighted.
 
-One file, no scripts, no external assets, so it can be attached to a CI run or served as is.
+One file with no external assets, so it can be attached to a CI run or served as is. Black,
+white and greys only: a check's state is a shape and a word, never a colour. Dark by default;
+the theme switch is a checkbox and CSS, so the page stays free of scripts.
 """
 
 import json
@@ -15,29 +17,56 @@ from trajassert.domain.score import ScoreFile
 from trajassert.domain.trajectory import Step
 
 _CSS = """
-:root{--bg:#fff;--fg:#1b1f24;--muted:#59636e;--line:#d1d9e0;--ok:#1a7f37;--bad:#cf222e;
---bad-bg:#ffebe9;--rel-bg:#fff8c5;--card:#f6f8fa;--accent:#0969da}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;
---line:#3d444d;--ok:#3fb950;--bad:#f85149;--bad-bg:#3c1618;--rel-bg:#3a2f0b;--card:#151b23;
---accent:#4493f8}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);
-font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:1100px;margin:0 auto;padding:24px 16px}
-h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:0}h3{font-size:14px;margin:16px 0 6px}
-.muted{color:var(--muted)}.ok{color:var(--ok)}.bad{color:var(--bad)}
+:root{--page:#0a0a0a;--fill:#141414;--fill-2:#212121;--line:#2e2e2e;--line-strong:#757575;
+--ink:#f5f5f5;--ink-secondary:#bdbdbd;--ink-meta:#9a9a9a;--on-ink:#0a0a0a;color-scheme:dark;
+--sans:"DM Sans",system-ui,sans-serif;--display:"Outfit",system-ui,sans-serif;
+--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+[data-theme="light"],:root:has(#theme-switch:checked){--page:#fff;--fill:#f7f7f7;--fill-2:#eee;--line:#e0e0e0;
+--line-strong:#858585;--ink:#111;--ink-secondary:#454545;--ink-meta:#666;--on-ink:#fff;
+color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);
+font:400 14px/1.55 var(--sans)}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;max-width:1100px;
+margin:0 auto;padding:16px;border-bottom:1px solid var(--line)}
+.bar .brand{margin-right:auto;font:600 20px/1.2 var(--display);text-decoration:none}
+.bar nav{display:flex;gap:16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#theme-switch:focus-visible+.theme{outline:2px solid var(--ink);outline-offset:2px}
+.theme{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;
+border:1px solid var(--line-strong);border-radius:60px;
+background:transparent;color:var(--ink);font:500 14px/1 var(--sans);cursor:pointer}
+#theme-switch:checked+.theme{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.theme:hover{background:var(--fill-2)}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
+h1,h2,h3{font-family:var(--display);font-weight:500;letter-spacing:-0.01em}
+h1{font-size:28px;line-height:1.2;margin:0 0 4px}h2{font-size:15px;margin:0;font-weight:500}
+h3{font-size:16px;margin:20px 0 8px}p{margin:8px 0}
+.muted{color:var(--ink-secondary)}
 .stats{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0 24px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.stat b{display:block;font-size:20px}
-details{border:1px solid var(--line);border-radius:8px;margin:0 0 12px;background:var(--card)}
-summary{cursor:pointer;padding:10px 14px;display:flex;gap:10px;align-items:baseline}
-.body{padding:0 14px 14px}.wrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:13px;background:var(--bg)}
-th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.stat{background:var(--fill);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+.stat b{display:block;font:500 22px/1.3 var(--display)}
+details{border:1px solid var(--line);border-radius:16px;margin:0 0 12px;background:var(--fill)}
+summary{cursor:pointer;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;
+align-items:baseline}
+.body{padding:0 16px 16px}.scroll{overflow-x:auto}
+.state{display:inline-flex;align-items:center;gap:8px;font-weight:500}
+.state::before{content:"";flex:none;width:10px;height:10px;border:2px solid var(--ink);
+border-radius:50%}
+.state.ok::before{background:var(--ink)}
+.state.fail::before{border-radius:0;transform:rotate(45deg)}
+table{border-collapse:collapse;width:100%;font-size:13px;background:var(--page)}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{color:var(--ink-meta);font-weight:500}
 td code{white-space:pre-wrap;word-break:break-word}
-tr.offending{background:var(--bad-bg)}tr.offending td:first-child{box-shadow:inset 3px 0 var(--bad)}
-tr.related{background:var(--rel-bg)}
-ul.checks{list-style:none;padding:0;margin:0}ul.checks li{padding:2px 0}
-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+tr.offending{background:var(--fill-2)}tr.offending td:first-child{box-shadow:inset 3px 0 var(--ink)}
+tr.related td:first-child{box-shadow:inset 3px 0 var(--line-strong)}
+.tag{display:inline-block;margin-left:6px;padding:0 8px;border:1px solid var(--line-strong);
+border-radius:60px;font:500 11px/18px var(--sans);white-space:nowrap}
+tr.offending .tag{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+ul.checks{list-style:none;padding:0;margin:0}ul.checks li{padding:3px 0}
+code{font-family:var(--mono);font-size:12px}
 """
 
 
@@ -47,7 +76,11 @@ def _json(value: Any, limit: int = 400) -> str:
 
 
 def _check_line(result: CheckResult) -> str:
-    mark = '<span class="ok">✓</span>' if result.passed else '<span class="bad">✗</span>'
+    mark = (
+        '<span class="state ok">pass</span>'
+        if result.passed
+        else '<span class="state fail">fail</span>'
+    )
     step = f" (step {result.offending_step})" if result.offending_step is not None else ""
     return (
         f"<li>{mark} <code>{escape(result.name)}</code>{escape(step)} "
@@ -63,13 +96,14 @@ def _row(step: Step, failed: Sequence[CheckResult]) -> str:
         css = "related"
     detail = "" if step.type == "llm_call" else _json(step.arguments)
     outcome = (
-        f'<span class="bad">{escape(step.error)}</span>'
+        f"error: {escape(step.error)}"
         if step.error
         else escape(_json(step.result) if step.result is not None else "")
     )
+    tag = f' <span class="tag">{css} step</span>' if css else ""
     return (
         f'<tr class="{css}"><td>{step.index}</td><td>{escape(step.type)}</td>'
-        f"<td><code>{escape(step.name)}</code></td><td><code>{escape(detail)}</code></td>"
+        f"<td><code>{escape(step.name)}</code>{tag}</td><td><code>{escape(detail)}</code></td>"
         f"<td><code>{outcome}</code></td><td>{step.duration_ms:.0f}</td></tr>"
     )
 
@@ -84,7 +118,7 @@ def _run(chain: TrajectoryAssertions) -> str:
         f'<span class="muted">task {escape(run.task_id)} · {escape(run.harness)} · '
         f"{escape(run.model)} · {run.stop_reason} · ${run.usage.cost_usd:.4f}</span></h3>"
         f'<ul class="checks">{"".join(_check_line(r) for r in chain.results)}</ul>'
-        f'<div class="wrap"><table><thead><tr><th>#</th><th>type</th><th>name</th>'
+        f'<div class="scroll"><table><thead><tr><th>#</th><th>type</th><th>name</th>'
         f"<th>arguments</th><th>result</th><th>ms</th></tr></thead><tbody>{rows}</tbody>"
         f"</table></div><p><b>Final answer:</b> {answer}</p>"
     )
@@ -93,11 +127,11 @@ def _run(chain: TrajectoryAssertions) -> str:
 def _test(test: FinishedTest) -> str:
     record = test.record
     passed, total = record.counts
-    css = "ok" if record.outcome == "passed" else "bad"
+    css = "ok" if record.outcome == "passed" else "fail"
     is_open = " open" if record.outcome in ("failed", "error") else ""
     runs = "".join(_run(chain) for chain in test.chains) or '<p class="muted">No runs.</p>'
     return (
-        f"<details{is_open}><summary><span class={css}>{escape(record.outcome)}</span>"
+        f'<details{is_open}><summary><span class="state {css}">{escape(record.outcome)}</span>'
         f"<h2><code>{escape(record.nodeid)}</code></h2>"
         f'<span class="muted">{passed}/{total} checks · {record.duration_s:.2f}s</span>'
         f'</summary><div class="body">{runs}</div></details>'
@@ -122,7 +156,11 @@ def render_html(score: ScoreFile, tests: Sequence[FinishedTest]) -> str:
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f"<title>Trail report</title><style>{_CSS}</style></head><body><main>"
-        f"<h1>👣 Trail report</h1><p class=muted>{score.created_at:%Y-%m-%d %H:%M} UTC{commit}</p>"
+        f"<title>Trail report</title><style>{_CSS}</style></head><body>"
+        '<header class="bar"><span class="brand">Trail report</span>'
+        '<input type="checkbox" id="theme-switch" class="sr">'
+        '<label for="theme-switch" class="theme">Light theme</label></header>'
+        "<main><h1>Trajectory checks</h1>"
+        f'<p class="muted">{score.created_at:%Y-%m-%d %H:%M} UTC{commit}</p>'
         f'<div class="stats">{tiles}</div>{"".join(_test(t) for t in tests)}</main></body></html>\n'
     )
