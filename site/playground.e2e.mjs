@@ -2,7 +2,9 @@
 //   node site/playground.e2e.mjs http://localhost:8000
 // It checks the default example's result, the live engine, an edited assertion that fails with
 // the offending step marked, a second preset, a readable input error, the keyboard shortcut and
-// the phone layout. Exits non-zero on the first failure.
+// the phone layout, then the black and white theme on every page: dark by default whatever the
+// system preference, a switch to light that is remembered, and the shared header. Exits
+// non-zero on the first failure.
 import { createRequire } from 'node:module';
 
 // Playwright is resolved like require() would (global install or NODE_PATH), not as an ESM dep.
@@ -80,10 +82,35 @@ async function phone(browser) {
   await context.close();
 }
 
+async function themes(browser) {
+  // A visitor whose system prefers light still gets the dark theme first.
+  const context = await browser.newContext({ colorScheme: 'light' });
+  const page = await context.newPage();
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  for (const path of ['/', '/playground/', '/report.html', '/404.html']) {
+    await page.goto(`${base}${path}`);
+    check(await page.evaluate(() => !document.documentElement.dataset.theme), `${path} opens dark`);
+    check(await background() === 'rgb(10, 10, 10)', `${path} has the dark page colour`);
+    for (const name of ['GitHub', 'All projects']) {
+      check(await page.locator('header.top a', { hasText: name }).count() === 1, `${path} links ${name}`);
+    }
+  }
+  await page.goto(`${base}/playground/`);
+  await page.click('[data-theme-toggle]');
+  check(await page.evaluate(() => document.documentElement.dataset.theme) === 'light', 'the switch turns light on');
+  check(await background() === 'rgb(255, 255, 255)', 'the light theme has a white page');
+  await page.goto(`${base}/`);
+  check(await page.evaluate(() => document.documentElement.dataset.theme) === 'light', 'the light theme is remembered');
+  await page.click('[data-theme-toggle]');
+  check(await page.evaluate(() => !document.documentElement.dataset.theme), 'the switch goes back to dark');
+  await context.close();
+}
+
 const browser = await chromium.launch();
 try {
   await desktop(browser);
   await phone(browser);
+  await themes(browser);
 } finally {
   await browser.close();
 }
