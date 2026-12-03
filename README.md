@@ -60,9 +60,9 @@ raw results are in [`bench/results.json`](bench/results.json), with the machine
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 2,650 lines of Python in 32 files | `scc src` |
-| Tests | 1,396 lines of Python in 13 files | `scc tests` |
-| Test suite | 158 tests, 99.6% line coverage, 6.57 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
+| Source | 2,685 lines of Python in 32 files | `scc src` |
+| Tests | 1,440 lines of Python in 14 files | `scc tests` |
+| Test suite | 167 tests, 99.6% line coverage, 5.96 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
 | Runtime dependencies | 3 (pydantic, pydantic-settings, pytest) | `[project.dependencies]` |
 | Docker image | 230 MB | `docker image inspect` of the demo image (`docker compose build`) |
 | Trajectories asserted per second, C1 JSON | p50 18,177/s, p95 12,606/s | parse + 7 checks, 30 runs of 500; p95 is the slow-tail rate |
