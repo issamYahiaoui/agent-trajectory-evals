@@ -56,49 +56,107 @@ def test_refund(agent_run):
 
 pytest --trail-html=report.html"""
 
-PAGE = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+HEADER = f"""<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="/">Trail</a>
+<nav aria-label="Links"><a href="{REPO}" data-keep>GitHub</a>
+<a href="https://agent-stack.mr-issam-yahiaoui.workers.dev" data-keep>All projects</a></nav>
+<button type="button" class="theme" data-theme-toggle>Light</button>
+</div></header>"""
+HEAD = """<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/ink.css">
+<link rel="stylesheet" href="/trail.css">
+<script src="/theme.js"></script>"""
+
+PAGE = """<!doctype html>
+<html lang="en"><head>{head}
 <title>Trail: trajectory assertions for agents</title>
 <meta name="description" content="pytest assertions for what an agent did, not what it said.">
-<link rel="icon" href="logo-light.svg">
-<style>
-:root{{--bg:#fff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--card:#f6f8fa;--accent:#1a7f52}}
-@media (prefers-color-scheme:dark){{:root{{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;
---line:#3d444d;--card:#151b23;--accent:#3fb980}}}}
-body{{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}}
-main{{max-width:960px;margin:0 auto;padding:24px 16px 64px}}
-img,video{{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}}
-pre{{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;
-overflow-x:auto}}a{{color:var(--accent)}}.muted{{color:var(--muted)}}
-img.banner{{border:0}}.links{{display:flex;flex-wrap:wrap;gap:8px 20px}}
-</style></head><body><main>
-<picture><source srcset="banner-dark.svg" media="(prefers-color-scheme: dark)">
-<img class="banner" src="banner-light.svg"
- alt="Trail: pytest assertions for what an agent did"></picture>
-<p class="links"><a href="playground/"><strong>Try it in your browser</strong></a>
-<a href="{repo}">Source</a><a href="report.html">Latest report</a>
-<a href="score.json">Score file</a><a href="{repo}/blob/main/CHANGELOG.md">Changelog</a>
-<span class="muted">version {version}</span></p>
-<h2>Demo</h2>
-<img src="demo.gif" alt="Trajectory tests passing, a regression failing with the offending
- step marked, and the score diff the GitHub Action posts">
-<h2>Walkthrough</h2>
-<video src="walkthrough.mp4" controls preload="metadata" poster="demo.png"></video>
-<h2>Quickstart</h2>
-<pre>{quickstart}</pre>
-<p>Runs load from C1 JSON, OpenTelemetry GenAI spans, Pydantic AI, LangGraph, the OpenAI Agents
-SDK and the Claude Agent SDK. The GitHub Action posts the score change on every pull request.
-The <a href="{repo}#readme">README</a> has the full picture and the limits.</p>
-<h2>Latest sample-agent run</h2>
-<pre>{summary}</pre>
-</main></body></html>
+</head><body>
+{header}
+<main id="main" class="wrap">
+<section class="hero">
+<p class="eyebrow">Python library · pytest plugin · GitHub Action</p>
+<h1>Assert what your agent <span class="fade">did</span>, not just what it said.</h1>
+<p class="lead">Trail checks which tools an agent called, in what order and with what
+arguments, from a recorded run. The GitHub Action posts the score change on every pull
+request.</p>
+<div class="actions"><a class="btn arrow" href="/playground/">Try it in your browser</a>
+<a class="btn outline" href="{repo}#readme">Read the README</a></div>
+</section>
+<section class="section" aria-labelledby="demo">
+<h2 id="demo">Demo</h2>
+<img class="media" src="/demo.gif" width="960" height="540" alt="Trajectory tests passing, a
+ regression failing with the offending step marked, and the score diff the GitHub Action posts">
+</section>
+<section class="section" aria-labelledby="walkthrough">
+<h2 id="walkthrough">Walkthrough</h2>
+<video class="media" src="/walkthrough.mp4" controls preload="metadata" poster="/demo.png"
+ width="1280" height="720"></video>
+</section>
+<section class="section" aria-labelledby="quickstart">
+<h2 id="quickstart">Quickstart</h2>
+<pre class="out">{quickstart}</pre>
+<p class="muted">Runs load from C1 JSON, OpenTelemetry GenAI spans, Pydantic AI, LangGraph, the
+OpenAI Agents SDK and the Claude Agent SDK. The <a href="{repo}#readme">README</a> has the full
+picture and the limits.</p>
+</section>
+<section class="section" aria-labelledby="latest">
+<h2 id="latest">Latest sample-agent run</h2>
+<pre class="out">{summary}</pre>
+<p class="links"><a href="/report.html">HTML report</a><a href="/score.json">Score file</a>
+<a href="{repo}/blob/main/CHANGELOG.md">Changelog</a></p>
+</section>
+</main>
+<footer class="foot"><div class="wrap"><span>trajassert {version}</span>
+<span>MIT licence · <a href="{repo}">Source</a></span></div></footer>
+</body></html>
 """
 
-NOT_FOUND = (
-    '<!doctype html><meta charset="utf-8"><title>Not found</title>'
-    '<p>Not found. <a href="/">Back to Trail</a></p>\n'
+NOT_FOUND = f"""<!doctype html>
+<html lang="en"><head>{HEAD}
+<title>Not found · Trail</title>
+</head><body>
+{HEADER}
+<main id="main" class="wrap"><section class="hero">
+<p class="eyebrow">404</p>
+<h1>Not found</h1>
+<p class="lead">There is no page at this address.</p>
+<div class="actions"><a class="btn" href="/">Back to Trail</a>
+<a class="btn outline" href="/playground/">Open the playground</a></div>
+</section></main>
+</body></html>
+"""
+
+SHARED = ("ink.css", "fonts", "trail.css", "theme.js", "favicon.svg")
+REPORT_TITLE = '<span class="brand">Trail report</span>'
+SITE_REPORT_TITLE = (
+    '<a class="brand" href="/">Trail</a><span class="muted">Report</span>'
+    f'<nav><a href="{REPO}">GitHub</a>'
+    '<a href="https://agent-stack.mr-issam-yahiaoui.workers.dev">All projects</a></nav>'
 )
+
+
+def _site_report(path: Path) -> None:
+    """Give the generated report the site's header, stylesheet and fonts.
+
+    The report stays a self-contained file everywhere else; on the site it also loads ink.css
+    (for the fonts) before its own styles, and the plain title becomes the site header.
+    """
+    page = path.read_text(encoding="utf-8")
+    for marker, replacement in (
+        (
+            "<style>",
+            '<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/ink.css"><style>',
+        ),
+        (REPORT_TITLE, SITE_REPORT_TITLE),
+    ):
+        if marker not in page:
+            raise SystemExit(f"report.html has changed: {marker!r} not found")
+        page = page.replace(marker, replacement, 1)
+    path.write_text(page, encoding="utf-8")
 
 
 def _version() -> str:
@@ -155,11 +213,20 @@ def main() -> int:
     summary = next(
         (line for line in done.stdout.splitlines() if line.startswith("score ")), "no score"
     )
-    for name in ("banner-light.svg", "banner-dark.svg", "logo-light.svg", "demo.gif", "demo.png"):
+    for name in SHARED:
+        source = ROOT / "site" / name
+        if source.is_dir():
+            shutil.copytree(source, DIST / name)
+        else:
+            shutil.copy(source, DIST / name)
+    for name in ("demo.gif", "demo.png"):
         shutil.copy(ROOT / "assets" / name, DIST / name)
+    _site_report(DIST / "report.html")
     shutil.copy(ROOT / "docs" / "walkthrough.mp4", DIST / "walkthrough.mp4")
     _playground(_version())
     page = PAGE.format(
+        head=HEAD,
+        header=HEADER,
         repo=REPO,
         version=html.escape(_version()),
         quickstart=html.escape(QUICKSTART),
