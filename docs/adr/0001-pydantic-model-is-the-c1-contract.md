@@ -8,7 +8,7 @@ Status: accepted (M1)
 to exist in two forms: a Python type the assertions run against, and a JSON Schema other
 languages can validate against. Kept by hand, the two drift.
 
-The standards keep frameworks out of `domain`. Pydantic is a validation library, not a
+Frameworks stay out of `domain`. Pydantic is a validation library, not a
 framework: it does no I/O and pulls in no SDK.
 
 ## Decision
@@ -21,7 +21,7 @@ framework: it does no I/O and pulls in no SDK.
   silently ignored value. Any new field means a new schema version.
 - Step `type` is `tool_call` or `llm_call`. These map one to one to the GenAI spans
   `execute_tool {tool}` and `chat {model}`; `invoke_agent` spans bound the run itself.
-- `final_answer` may be `null` (a run that timed out has none). C1 in `STANDARDS.md` shows a
+- `final_answer` may be `null` (a run that timed out has none). The C1 contract shows a
   string; null is the only widening.
 - Checks are pure functions returning a `CheckResult`; the fluent `expect(...)` API raises
   on top of them. Scoring (M4) reuses the same results without re-running anything.

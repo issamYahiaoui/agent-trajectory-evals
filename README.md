@@ -219,10 +219,9 @@ make walkthrough               # re-render the walkthrough video and the demo GI
 Releases are cut by semantic-release from conventional commits on `main`
 ([`CHANGELOG.md`](CHANGELOG.md)); the release workflow re-renders the demo and deploys the site.
 
-## Roadmap
+## Contributing
 
-Milestones M1 to M6 are done ([`ROADMAP.md`](ROADMAP.md)). What comes next, ranked, is in
-[`BACKLOG.md`](BACKLOG.md).
+Bug reports and ideas are welcome in [issues](https://github.com/issamYahiaoui/agent-trajectory-evals/issues). Changes per release are in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## License
 
