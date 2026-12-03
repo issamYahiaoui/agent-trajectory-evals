@@ -3,6 +3,8 @@
   <img src="assets/banner-dark.svg#gh-dark-mode-only" alt="Trail: pytest assertions for what an agent did, not just what it said" width="100%">
 </p>
 
+<p align="center"><a href="https://agent-trajectory-evals.mr-issam-yahiaoui.workers.dev/playground/"><b>Try it in your browser</b></a>: edit a run and its assertions, no install</p>
+
 # 👣 Trail
 
 pytest assertions for what an agent did, not just what it said, with the score change posted on every pull request.
@@ -17,7 +19,7 @@ pytest assertions for what an agent did, not just what it said, with the score c
 
 Still frame: [`assets/demo.png`](assets/demo.png) ·
 Walkthrough video (2 min, captioned): [`docs/walkthrough.mp4`](docs/walkthrough.mp4) ·
-Live site: deployed to Cloudflare by the release workflow; the URL goes here after the first deploy.
+Live site: [agent-trajectory-evals.mr-issam-yahiaoui.workers.dev](https://agent-trajectory-evals.mr-issam-yahiaoui.workers.dev/)
 
 ## Quickstart
 
@@ -58,9 +60,9 @@ raw results are in [`bench/results.json`](bench/results.json), with the machine
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 2,459 lines of Python in 31 files | `scc src` |
-| Tests | 1,284 lines of Python in 12 files | `scc tests` |
-| Test suite | 134 tests, 99.5% line coverage, 5.66 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
+| Source | 2,650 lines of Python in 32 files | `scc src` |
+| Tests | 1,396 lines of Python in 13 files | `scc tests` |
+| Test suite | 158 tests, 99.6% line coverage, 6.57 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
 | Runtime dependencies | 3 (pydantic, pydantic-settings, pytest) | `[project.dependencies]` |
 | Docker image | 230 MB | `docker image inspect` of the demo image (`docker compose build`) |
 | Trajectories asserted per second, C1 JSON | p50 18,177/s, p95 12,606/s | parse + 7 checks, 30 runs of 500; p95 is the slow-tail rate |
@@ -155,6 +157,22 @@ checks by test, pass rate by harness) and sends the sample suite's events to it.
 `trajassert.load(path)` detects the format; `trajassert convert run.jsonl` prints C1 JSON. Each
 loader is tested against a fixture recorded by running the real SDK with a scripted model
 ([`scripts/recorders/`](scripts/recorders)).
+
+## Playground
+
+The [playground](https://agent-trajectory-evals.mr-issam-yahiaoui.workers.dev/playground/) runs the `trajassert` wheel of the released version in
+your browser with [Pyodide](https://pyodide.org). Paste a run (C1 JSON, OpenTelemetry spans or
+any recorded SDK output the loaders read), write assertions one per line, and each check shows
+pass or fail with the same explanation pytest would print, the offending step highlighted.
+
+- Assertion lines are parsed, not executed: `called`, `never_called`, `called_before`,
+  `max_steps`, `tool_args`, `final_answer` and `cost_under`, with literal arguments only.
+  Predicates (`where=lambda ...`) and judge facts need a real test.
+- While Pyodide loads (a few seconds), the page shows the result recorded for the example when
+  the site was built, and says so. Nothing typed is sent anywhere or stored.
+- The engine is `trajassert.playground`; `make site` builds the page, and
+  `node site/playground.e2e.mjs URL` drives it in Chromium (CI does, and so does the deploy
+  smoke test).
 
 ## Design decisions and tradeoffs
 
