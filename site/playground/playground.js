@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 const els = {
   presets: $('presets'), trajectory: $('trajectory'), assertions: $('assertions'), run: $('run'),
   status: $('status'), error: $('error'), summary: $('summary'), checks: $('checks'),
-  steps: $('steps'), meta: $('run-meta'),
+  steps: $('steps'), stepsBlock: $('steps-block'), meta: $('run-meta'),
 };
 const MAX_CHARS = 1_000_000;
 let config = null;
@@ -35,44 +35,66 @@ function describeStep(step) {
   return `${step.name}(${args.join(', ')})`;
 }
 
+// A check is a shared block: its verdict, assertion and line in the caption, then the
+// explanation (as text ink.js can copy) when it failed, or the one-line message when it passed.
+function checkBlock(check) {
+  const block = el('figure', { className: 'block check' });
+  block.dataset.passed = String(check.passed);
+  const head = el('span');
+  head.append(el('span', { className: `state ${check.passed ? 'ok' : 'fail'}` }, check.passed ? 'pass' : 'fail'));
+  head.append(el('code', {}, check.name));
+  head.append(el('span', { className: 'meta' }, `line ${check.line}`));
+  const caption = el('figcaption');
+  caption.append(head);
+  block.append(caption);
+  if (check.passed) {
+    block.append(el('p', {}, check.message));
+  } else {
+    const code = el('code', {}, check.explanation);
+    code.dataset.lang = 'text';
+    const pre = el('pre');
+    pre.append(code);
+    block.append(pre);
+    window.ink?.code(code);
+  }
+  return block;
+}
+
+function stepRow(step, offending) {
+  const row = el('tr');
+  row.append(el('td', { className: 'num' }, String(step.index)));
+  row.append(el('td', {}, step.type));
+  const call = el('td');
+  call.append(el('code', {}, describeStep(step)));
+  row.append(call);
+  const note = el('td', {}, step.error ? `error: ${step.error}` : '');
+  if (offending) {
+    row.className = 'offending';
+    note.append(el('span', { className: 'tag' }, 'offending step'));
+  }
+  row.append(note);
+  return row;
+}
+
 function render(result) {
   els.error.hidden = !result.error;
   els.error.textContent = result.error ?? '';
-  els.checks.replaceChildren();
-  els.steps.replaceChildren();
-  els.meta.textContent = '';
   const checks = result.checks ?? [];
   const failed = checks.filter((c) => !c.passed);
   els.summary.textContent = result.error ? '' :
     `${checks.length - failed.length} passed, ${failed.length} failed`;
-  for (const check of checks) {
-    const item = el('li', { className: 'check' });
-    item.dataset.passed = String(check.passed);
-    const head = el('div', { className: 'head' });
-    head.append(el('span', { className: `verdict state ${check.passed ? 'ok' : 'fail'}` },
-      check.passed ? 'pass' : 'fail'));
-    head.append(el('code', {}, check.name));
-    head.append(el('span', { className: 'meta' }, `line ${check.line}`));
-    item.append(head);
-    item.append(check.passed ? el('div', { className: 'muted' }, check.message) :
-      el('pre', { className: 'out' }, check.explanation));
-    els.checks.append(item);
-  }
+  els.checks.replaceChildren(...checks.map(checkBlock));
+  els.stepsBlock.hidden = !result.run;
+  const body = els.steps.tBodies[0];
+  body.replaceChildren();
+  // A new run is shown in step order; a header sort applies until the next result.
+  for (const head of els.steps.tHead.rows[0].cells) head.removeAttribute('aria-sort');
   if (!result.run) return;
   const run = result.run;
-  els.meta.textContent = `Format ${run.format} · run ${run.run_id} · task ${run.task_id} · ` +
-    `${run.steps.length} steps · stopped: ${run.stop_reason} · cost $${run.cost_usd}`;
+  els.meta.textContent = `Steps · ${run.format} · run ${run.run_id} · ` +
+    `stopped: ${run.stop_reason} · cost $${run.cost_usd}`;
   const offending = new Set(failed.map((c) => c.offending_step).filter((i) => i !== null));
-  for (const step of run.steps) {
-    const item = el('li', {}, `[${step.index}] ${describeStep(step)}` +
-      (step.error ? `  !! ${step.error}` : ''));
-    if (offending.has(step.index)) {
-      item.className = 'offending';
-      item.append(el('span', { className: 'tag' }, 'offending step'));
-      item.setAttribute('aria-label', `Step ${step.index}, offending step`);
-    }
-    els.steps.append(item);
-  }
+  body.append(...run.steps.map((step) => stepRow(step, offending.has(step.index))));
 }
 
 function evaluate() {
