@@ -7,15 +7,19 @@ const $ = (id) => document.getElementById(id);
 const els = {
   presets: $('presets'), trajectory: $('trajectory'), assertions: $('assertions'), run: $('run'),
   status: $('status'), error: $('error'), summary: $('summary'), checks: $('checks'),
-  steps: $('steps'), meta: $('run-meta'), theme: $('theme'),
+  steps: $('steps'), meta: $('run-meta'),
 };
 const MAX_CHARS = 1_000_000;
 let config = null;
 let engine = null;
 let pending = null;
+// A state is a shape and a word (ink.css .state): filled when live, half when recorded, a
+// diamond when something failed.
+const STATE_SHAPE = { live: 'ok', recorded: 'warn', loading: 'warn', error: 'fail' };
 
 function setStatus(state, text) {
   els.status.dataset.state = state;
+  els.status.className = `status state ${STATE_SHAPE[state]}`;
   els.status.textContent = text;
 }
 
@@ -40,15 +44,18 @@ function render(result) {
   const checks = result.checks ?? [];
   const failed = checks.filter((c) => !c.passed);
   els.summary.textContent = result.error ? '' :
-    `${checks.length - failed.length} passed, ${failed.length} failed` +
-    (failed.length ? '' : ' ✓');
+    `${checks.length - failed.length} passed, ${failed.length} failed`;
   for (const check of checks) {
     const item = el('li', { className: 'check' });
     item.dataset.passed = String(check.passed);
-    item.append(el('span', { className: 'verdict' }, check.passed ? '✓ pass ' : '✗ fail '));
-    item.append(el('code', {}, check.name));
-    item.append(el('span', { className: 'muted' }, ` · line ${check.line}`));
-    item.append(check.passed ? el('div', {}, check.message) : el('pre', {}, check.explanation));
+    const head = el('div', { className: 'head' });
+    head.append(el('span', { className: `verdict state ${check.passed ? 'ok' : 'fail'}` },
+      check.passed ? 'pass' : 'fail'));
+    head.append(el('code', {}, check.name));
+    head.append(el('span', { className: 'meta' }, `line ${check.line}`));
+    item.append(head);
+    item.append(check.passed ? el('div', { className: 'muted' }, check.message) :
+      el('pre', { className: 'out' }, check.explanation));
     els.checks.append(item);
   }
   if (!result.run) return;
@@ -61,6 +68,7 @@ function render(result) {
       (step.error ? `  !! ${step.error}` : ''));
     if (offending.has(step.index)) {
       item.className = 'offending';
+      item.append(el('span', { className: 'tag' }, 'offending step'));
       item.setAttribute('aria-label', `Step ${step.index}, offending step`);
     }
     els.steps.append(item);
@@ -112,22 +120,10 @@ async function loadEngine() {
   return pyodide.pyimport('trajassert.playground').run_json;
 }
 
-function setUpTheme() {
-  const current = () => document.documentElement.dataset.theme ??
-    (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  const label = () => { els.theme.textContent = current() === 'dark' ? 'Light theme' : 'Dark theme'; };
-  label();
-  els.theme.addEventListener('click', () => {
-    document.documentElement.dataset.theme = current() === 'dark' ? 'light' : 'dark';
-    label();
-  });
-}
-
 async function main() {
-  setUpTheme();
   config = await (await fetch('presets.json')).json();
   config.presets.forEach((preset, i) => {
-    const button = el('button', { type: 'button' }, preset.title);
+    const button = el('button', { type: 'button', className: 'chip' }, preset.title);
     button.addEventListener('click', () => choose(preset, button));
     els.presets.append(button);
     if (i === 0) choose(preset, button);

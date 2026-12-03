@@ -19,26 +19,34 @@ OUT = Path(__file__).resolve().parent / "out"
 REL = OUT.relative_to(ROOT)  # relative paths keep local directories out of the video
 PYTHON = sys.executable
 ANSI = re.compile(r"\x1b\[([0-9;]*)m")
-COLORS = {"31": "#ff7b72", "32": "#3fb950", "33": "#d29922", "36": "#79c0ff", "1": None}
+# Terminal colours become weights and greys: the video uses the same black and white
+# design as the site, so a failure reads by its words and weight, not by red.
+STYLES = {
+    "31": "color:var(--ink);font-weight:700",
+    "32": "color:var(--ink)",
+    "33": "color:var(--ink-secondary)",
+    "36": "color:var(--ink-secondary)",
+    "1": "font-weight:700",
+}
+INK = os.path.relpath(ROOT / "site" / "ink.css", OUT)
 
 CSS = """
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0d1117;color:#e6edf3;
-font:20px/1.45 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+html,body{height:100%;background:var(--page);color:var(--ink);font:20px/1.45 var(--font-sans)}
 .stage{position:absolute;inset:0 0 96px 0;padding:36px 48px;overflow:hidden}
-pre{margin:0;font:15px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap}
-.term{background:#010409;border:1px solid #30363d;border-radius:10px;padding:20px 24px;height:100%;
-overflow:hidden}
-.prompt{color:#3fb950}
+pre{margin:0;font:15px/1.45 var(--font-mono);white-space:pre-wrap;color:var(--ink-secondary)}
+.term{background:var(--fill);border:1px solid var(--line);border-radius:var(--radius-tile);
+padding:20px 24px;height:100%;overflow:hidden}
+.prompt{color:var(--ink-meta)}
 .caption{position:absolute;left:0;right:0;bottom:0;height:96px;display:flex;align-items:center;
-padding:0 48px;background:#161b22;border-top:3px solid #2f9e6e;font-size:24px}
-.title{display:flex;flex-direction:column;justify-content:center;height:100%;gap:12px}
-.title h1{font-size:64px;margin:0}.title p{font-size:28px;color:#9198a1;margin:0}
-.card{background:#fff;color:#1f2328;border-radius:10px;padding:24px 28px;font-size:16px}
-.card table{border-collapse:collapse;margin-top:12px}.card td,.card th{border:1px solid #d1d9e0;
-padding:6px 10px;font-size:14px}.card code{font:13px ui-monospace,monospace;background:#eff1f3;
-padding:1px 4px;border-radius:4px}.card h3{margin:0 0 8px}
-iframe{width:100%;height:100%;border:0;border-radius:10px;background:#fff}
-.k{color:#ff7b72}.s{color:#a5d6ff}.c{color:#9198a1}
+padding:0 48px;border-top:1px solid var(--line);font:500 24px/1.3 var(--font-sans)}
+.title{display:flex;flex-direction:column;justify-content:center;height:100%;gap:16px}
+.title h1{font-size:72px}.title p{font-size:28px;color:var(--ink-secondary)}
+.card{background:var(--fill);border:1px solid var(--line);border-radius:var(--radius-card);
+padding:28px 32px;font-size:16px}.card p{margin:6px 0}
+.card table{width:auto;margin-top:12px}.card td{padding:8px 16px 8px 0;font-size:14px}
+.card code{background:var(--fill-2);padding:1px 6px;border-radius:6px}.card h3{margin:0 0 8px}
+iframe{width:100%;height:100%;border:1px solid var(--line);border-radius:var(--radius-tile)}
+.k{color:var(--ink);font-weight:700}.s{color:var(--ink)}.c{color:var(--ink-meta)}
 """
 
 
@@ -66,9 +74,8 @@ def _ansi_to_html(text: str) -> str:
             out.append("</span>" * open_spans)
             open_spans = 0
         for code in codes:
-            if code in COLORS:
-                style = f"color:{COLORS[code]}" if COLORS[code] else "font-weight:700"
-                out.append(f'<span style="{style}">')
+            if code in STYLES:
+                out.append(f'<span style="{STYLES[code]}">')
                 open_spans += 1
     out.append("</span>" * open_spans)
     return "".join(out)
@@ -119,7 +126,8 @@ def _markdown_card(markdown: str) -> str:
 
 def _page(stage: str, caption: str) -> str:
     return (
-        f'<!doctype html><html><head><meta charset="utf-8"><style>{CSS}</style></head><body>'
+        '<!doctype html><html><head><meta charset="utf-8">'
+        f'<link rel="stylesheet" href="{INK}"><style>{CSS}</style></head><body>'
         f'<div class="stage">{stage}</div><div class="caption">{html.escape(caption)}</div>'
         "</body></html>"
     )
@@ -166,7 +174,7 @@ def main() -> int:
     run_cmd = "uv run pytest examples/sample_agent -q"
     scenes = [
         (
-            '<div class="title"><h1>👣 Trail</h1><p>pytest assertions for what an agent did, '
+            '<div class="title"><h1>Trail</h1><p>pytest assertions for what an agent did, '
             "not just what it said.</p></div>",
             "A walkthrough: test an agent's trajectory, catch a regression, see it on the PR.",
             6,
@@ -214,7 +222,7 @@ def main() -> int:
         ),
         (
             '<iframe src="report.html#run-refund-late-1"></iframe>',
-            "--trail-html writes one self-contained page: each run step by step, failures in red.",
+            "--trail-html writes one self-contained page: every run step by step, failures marked.",
             14,
         ),
         (

@@ -1,11 +1,11 @@
 {
   "source": {
-    "code": 2650,
+    "code": 2685,
     "files": 32
   },
   "tests": {
-    "code": 1396,
-    "files": 13
+    "code": 1440,
+    "files": 14
   },
   "runtime_dependencies": [
     "pydantic",
@@ -13,9 +13,9 @@
     "pytest"
   ],
   "suite": {
-    "count": 158,
+    "count": 167,
     "line_coverage": 99.6,
-    "wall_s": 6.57
+    "wall_s": 5.96
   },
   "docker_image_mb": 230
 }
