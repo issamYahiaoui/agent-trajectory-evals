@@ -173,6 +173,10 @@ pass or fail with the same explanation pytest would print, the offending step hi
 - The engine is `trajassert.playground`; `make site` builds the page, and
   `node site/playground.e2e.mjs URL` drives it in Chromium (CI does, and so does the deploy
   smoke test).
+- The site, the playground and the HTML report share one black and white look: greys only,
+  dark by default with a light theme one click away, and every pass or fail shown as a shape and
+  a word, so nothing depends on telling colours apart. The stylesheet and fonts (SIL OFL) live
+  in `site/`.
 
 ## Design decisions and tradeoffs
 
