@@ -11,6 +11,7 @@ for it now, shown while the live engine loads.
 
 import html
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -63,12 +64,13 @@ HEADER = f"""<a class="skip" href="#main">Skip to content</a>
 <a href="https://agent-stack.mr-issam-yahiaoui.workers.dev" data-keep>All projects</a></nav>
 <button type="button" class="theme" data-theme-toggle>Light</button>
 </div></header>"""
-HEAD = """<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="/favicon.svg">
+ASSETS = """<link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/ink.css">
 <link rel="stylesheet" href="/trail.css">
 <script src="/theme.js"></script>"""
+HEAD = f"""<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{ASSETS}"""
 
 PAGE = """<!doctype html>
 <html lang="en"><head>{head}
@@ -131,31 +133,21 @@ NOT_FOUND = f"""<!doctype html>
 """
 
 SHARED = ("ink.css", "fonts", "trail.css", "theme.js", "favicon.svg")
-REPORT_TITLE = '<span class="brand">Trail report</span>'
-SITE_REPORT_TITLE = (
-    '<a class="brand" href="/">Trail</a><span class="muted">Report</span>'
-    f'<nav><a href="{REPO}">GitHub</a>'
-    '<a href="https://agent-stack.mr-issam-yahiaoui.workers.dev">All projects</a></nav>'
-)
+REPORT_HEADER = re.compile(r'<header class="bar">.*?</header>', re.S)
 
 
 def _site_report(path: Path) -> None:
-    """Give the generated report the site's header, stylesheet and fonts.
+    """Serve the generated report as a page of the site.
 
-    The report stays a self-contained file everywhere else; on the site it also loads ink.css
-    (for the fonts) before its own styles, and the plain title becomes the site header.
+    The report stays a self-contained file everywhere else. Here it also loads the site's
+    stylesheet (for the fonts) and theme script, and its own title bar, with its script-free
+    theme switch, becomes the site header, so the theme choice is shared with the other pages.
     """
     page = path.read_text(encoding="utf-8")
-    for marker, replacement in (
-        (
-            "<style>",
-            '<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/ink.css"><style>',
-        ),
-        (REPORT_TITLE, SITE_REPORT_TITLE),
-    ):
-        if marker not in page:
-            raise SystemExit(f"report.html has changed: {marker!r} not found")
-        page = page.replace(marker, replacement, 1)
+    if "<style>" not in page or not REPORT_HEADER.search(page):
+        raise SystemExit("report.html has changed: no <style> or title bar to replace")
+    page = page.replace("<style>", ASSETS + "<style>", 1)
+    page = REPORT_HEADER.sub(lambda _: HEADER, page, count=1)
     path.write_text(page, encoding="utf-8")
 
 

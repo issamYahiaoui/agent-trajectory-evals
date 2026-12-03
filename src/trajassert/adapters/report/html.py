@@ -34,11 +34,11 @@ margin:0 auto;padding:16px;border-bottom:1px solid var(--line)}
 .bar nav{display:flex;gap:16px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #theme-switch:focus-visible+.theme{outline:2px solid var(--ink);outline-offset:2px}
-.theme{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;
+.bar .theme{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;
 border:1px solid var(--line-strong);border-radius:60px;
 background:transparent;color:var(--ink);font:500 14px/1 var(--sans);cursor:pointer}
 #theme-switch:checked+.theme{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
-.theme:hover{background:var(--fill-2)}
+.bar .theme:hover{background:var(--fill-2)}
 main{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
 h1,h2,h3{font-family:var(--display);font-weight:500;letter-spacing:-0.01em}
 h1{font-size:28px;line-height:1.2;margin:0 0 4px}h2{font-size:15px;margin:0;font-weight:500}
@@ -60,6 +60,7 @@ table{border-collapse:collapse;width:100%;font-size:13px;background:var(--page)}
 th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
 th{color:var(--ink-meta);font-weight:500}
 td code{white-space:pre-wrap;word-break:break-word}
+summary h2{min-width:0;overflow-wrap:anywhere}
 tr.offending{background:var(--fill-2)}tr.offending td:first-child{box-shadow:inset 3px 0 var(--ink)}
 tr.related td:first-child{box-shadow:inset 3px 0 var(--line-strong)}
 .tag{display:inline-block;margin-left:6px;padding:0 8px;border:1px solid var(--line-strong);
