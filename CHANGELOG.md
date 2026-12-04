@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.1](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.4.0...v0.4.1) (2026-12-04)
+
+### Bug Fixes
+
+* **site:** update the shared stylesheet ([231d269](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/231d269979307bb36c38db2183198810b2f7f2c8))
+
 ## [0.4.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.3.0...v0.4.0) (2026-12-03)
 
 ### Features
