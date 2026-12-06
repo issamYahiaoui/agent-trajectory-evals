@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.2](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.4.1...v0.4.2) (2026-12-06)
+
+### Bug Fixes
+
+* take the shared stylesheet with the violet accent ([12437bb](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/12437bb1fca85d79f6ec41fed9b3e648c4a5def7))
+
 ## [0.4.1](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.4.0...v0.4.1) (2026-12-04)
 
 ### Bug Fixes
