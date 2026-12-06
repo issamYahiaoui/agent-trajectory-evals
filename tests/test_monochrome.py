@@ -22,6 +22,10 @@ RGB = re.compile(r"rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)")
 NAMED = re.compile(r"\b(red|green|blue|yellow|orange|purple|teal|crimson|navy)\b\s*[;}\"]")
 
 
+# The design system's one accent (violet: primary button, current nav item, focus ring).
+ACCENT = {"a78bfa", "c4b5fd", "6d28d9", "5b21b6"}
+
+
 def hued_colours(text: str) -> list[str]:
     found: list[str] = []
     for match in HEX.finditer(text):
@@ -29,7 +33,7 @@ def hued_colours(text: str) -> list[str]:
         if len(digits) == 3:
             digits = "".join(c * 2 for c in digits)
         channels = {digits[0:2].lower(), digits[2:4].lower(), digits[4:6].lower()}
-        if len(channels) > 1:
+        if len(channels) > 1 and digits.lower() not in ACCENT:
             found.append(match.group(0))
     for match in RGB.finditer(text):
         if len(set(match.groups())) > 1:
