@@ -61,7 +61,7 @@ raw results are in [`bench/results.json`](bench/results.json), with the machine
 | Metric | Value | How it was measured |
 |---|---|---|
 | Source | 2,693 lines of Python in 32 files | `scc src` |
-| Tests | 1,440 lines of Python in 14 files | `scc tests` |
+| Tests | 1,444 lines of Python in 14 files | `scc tests` |
 | Test suite | 167 tests, 99.6% line coverage, 6.14 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
 | Runtime dependencies | 3 (pydantic, pydantic-settings, pytest) | `[project.dependencies]` |
 | Docker image | 230 MB | `docker image inspect` of the demo image (`docker compose build`) |
