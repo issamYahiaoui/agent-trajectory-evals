@@ -60,9 +60,9 @@ raw results are in [`bench/results.json`](bench/results.json), with the machine
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 2,693 lines of Python in 32 files | `scc src` |
-| Tests | 1,444 lines of Python in 14 files | `scc tests` |
-| Test suite | 167 tests, 99.6% line coverage, 6.14 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
+| Source | 2,808 lines of Python in 33 files | `scc src` |
+| Tests | 1,558 lines of Python in 15 files | `scc tests` |
+| Test suite | 179 tests, 99.6% line coverage, 6.49 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
 | Runtime dependencies | 3 (pydantic, pydantic-settings, pytest) | `[project.dependencies]` |
 | Docker image | 230 MB | `docker image inspect` of the demo image (`docker compose build`) |
 | Trajectories asserted per second, C1 JSON | p50 18,177/s, p95 12,606/s | parse + 7 checks, 30 runs of 500; p95 is the slow-tail rate |
@@ -117,6 +117,15 @@ flowchart LR
    with each failure, and the session writes a score file (share of checks passed), a
    self-contained HTML report, JUnit properties and, with `--trail-otel`, one
    `gen_ai.evaluation.result` event per check with the commit attached.
+
+   Failure messages and reports quote tool arguments, results and answers. Pass
+   `--trail-redact=REGEX` (repeatable) to mask every match with `[redacted]` before anything
+   leaves the test: in the failure message, the score file (and so the Action's comment), the
+   HTML report and the event explanations.
+
+   ```bash
+   pytest --trail-redact='sk-[A-Za-z0-9]+' --trail-redact='\b\d{16}\b' --trail-html=report.html
+   ```
 4. The **GitHub Action** ([`action.yml`](action.yml)) runs the suite on the pull request and on
    its base branch, posts or updates one comment with the change per test, and fails when the
    score drops by more than your threshold. This repository runs it on
@@ -198,6 +207,9 @@ pass or fail with the same explanation pytest would print, the offending step hi
   `base-score-file` when that is too slow or too costly.
 - **Events on GenAI semconv v0.1.0** ([ADR 5](docs/adr/0005-evaluation-events-on-genai-semconv.md)).
   Off by default; check messages, which can quote arguments and answers, are opt-in.
+- **Redaction at the recorder.** `--trail-redact` masks each run once, as the test's results
+  are recorded, so every output (and an xdist worker's hand-off) only ever sees the masked
+  copy. Checks still run on the real values, so redaction never changes a pass or a fail.
 
 ## Comparison
 
@@ -224,8 +236,10 @@ the test files you already have, and a number on the pull request.
 - **Your agent is nondeterministic and you test against live models.** Trail asserts on the run
   you give it; it does not sample, retry or average. Record runs (for example through
   `llm-replay-proxy`) or accept flaky tests.
-- **Your trajectories carry data you cannot write to CI logs.** Failure messages quote tool
-  arguments and answers.
+- **Your trajectories carry data you cannot write to CI logs and cannot match with a regular
+  expression.** `--trail-redact` masks string values that match; it does not touch numbers,
+  dictionary keys, run ids or tool names, `expect()` used outside the `agent_run` fixture, or
+  pytest's own traceback (your test's source and, with `-l`, its local variables).
 
 > [!NOTE]
 > The OpenTelemetry GenAI conventions are experimental. Trail pins v0.1.0; when they change,

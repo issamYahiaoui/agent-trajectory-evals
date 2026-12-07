@@ -8,7 +8,9 @@ Registered through the `pytest11` entry point, so installing `trajassert` is eno
 
 Every check in a test runs (soft assertions), the test fails at the end listing each failed
 check, and the session writes what was asked for: `--trail-score`, `--trail-html`,
-`--trail-otel`. pytest's own `--junitxml` gets the check counts as test properties.
+`--trail-otel`. `--trail-redact=REGEX` (repeatable) masks matches in all of them, and in the
+failure message, before anything is written. pytest's own `--junitxml` gets the check counts
+as test properties.
 
 Under pytest-xdist the workers write nothing: each hands its results to the controller,
 which merges them in collection order and writes one score file, report and set of events.
@@ -27,6 +29,7 @@ from trajassert.adapters.report.html import render_html
 from trajassert.application.ports import Judge
 from trajassert.application.recording import SuiteRecorder, TestRecorder
 from trajassert.assertions import TrajectoryAssertions
+from trajassert.domain.redaction import InvalidRedactionPatternError, Redactor
 from trajassert.domain.score import Outcome
 from trajassert.domain.trajectory import Trajectory
 
@@ -74,6 +77,14 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         help="include check messages (may quote arguments and answers) in the events",
     )
     group.addoption(
+        "--trail-redact",
+        action="append",
+        default=[],
+        metavar="REGEX",
+        help="mask matches of REGEX in failure messages, the score file, the HTML report "
+        "and events (repeatable)",
+    )
+    group.addoption(
         "--trail-commit",
         metavar="SHA",
         help="commit to stamp on results (default: $TRAIL_COMMIT, $GITHUB_SHA, git HEAD)",
@@ -103,7 +114,11 @@ def _commit(config: pytest.Config) -> str | None:
 
 
 def pytest_configure(config: pytest.Config) -> None:
-    config.stash[_SUITE] = SuiteRecorder(commit=_commit(config))
+    try:
+        redactor = Redactor.compile(config.getoption("--trail-redact") or [])
+    except InvalidRedactionPatternError as error:
+        raise pytest.UsageError(f"--trail-redact: {error}") from error
+    config.stash[_SUITE] = SuiteRecorder(commit=_commit(config), redactor=redactor)
 
 
 def _worker_output(config: pytest.Config) -> dict[str, Any] | None:
@@ -143,7 +158,10 @@ def agent_run(request: pytest.FixtureRequest, trail_judge: Judge | None) -> Agen
 def pytest_runtest_call(item: pytest.Item) -> Generator[None]:
     result = yield
     recorder = item.stash.get(_TEST, None)
-    failures = [f for chain in recorder.chains for f in chain.failures] if recorder else []
+    suite = item.config.stash.get(_SUITE, None)
+    redactor = suite.redactor if suite else Redactor()
+    chains = recorder.redacted(redactor) if recorder else []
+    failures = [f for chain in chains for f in chain.failures]
     if failures:
         details = "\n\n".join(str(failure) for failure in failures)
         raise TrailChecksFailedError(f"{len(failures)} trajectory check(s) failed\n\n{details}")

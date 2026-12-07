@@ -35,6 +35,8 @@ jobs:
           # semantic-release 26 requires Node >=26.13; the app itself stays on Node 22.
           node-version: 26
       - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
       - name: Baseline tag so the first release is 0.x
         run: |
           if [ -z "$(git tag --list 'v*')" ]; then
@@ -62,6 +64,8 @@ jobs:
         with:
           ref: main
       - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -107,6 +111,8 @@ jobs:
         with:
           ref: main
       - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
         if: steps.gate.outputs.skip != 'true'
       - uses: actions/setup-node@v4
         if: steps.gate.outputs.skip != 'true'
@@ -168,5 +174,7 @@ jobs:
         with:
           ref: v${{ needs.release.outputs.version }}
       - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
       - run: uv build
       - uses: pypa/gh-action-pypi-publish@release/v1
