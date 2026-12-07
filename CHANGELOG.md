@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.4.2...v0.5.0) (2026-12-07)
+
+### Features
+
+* mask matches of --trail-redact in messages, score, report and events ([8001890](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/80018909b2df0feb8f5f3c74153b148a76d9d27b))
+
 ## [0.4.2](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.4.1...v0.4.2) (2026-12-06)
 
 ### Bug Fixes
