@@ -3,7 +3,8 @@
 Off unless asked for (`pytest --trail-otel`). Needs the `otel` extra:
 `pip install 'trajassert[otel]'`. Events go to the OTLP endpoint in the standard
 `OTEL_EXPORTER_OTLP_*` variables. Check messages can quote tool arguments and the final answer,
-so they are sent as `gen_ai.evaluation.explanation` only with `--trail-otel-content`.
+so they are sent as `gen_ai.evaluation.explanation` only with `--trail-otel-content`, and
+are masked first when `--trail-redact` is set.
 """
 
 from typing import TYPE_CHECKING
