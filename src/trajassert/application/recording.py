@@ -33,8 +33,10 @@ class TestRecorder:
     nodeid: str
     chains: list[TrajectoryAssertions] = field(default_factory=list[TrajectoryAssertions])
 
-    def open(self, trajectory: Trajectory, *, judge: Judge | None) -> TrajectoryAssertions:
-        chain = TrajectoryAssertions(trajectory, judge=judge, soft=True)
+    def open(
+        self, trajectory: Trajectory, *, judge: Judge | None, source: str | None = None
+    ) -> TrajectoryAssertions:
+        chain = TrajectoryAssertions(trajectory, judge=judge, soft=True, source=source)
         self.chains.append(chain)
         return chain
 
@@ -47,7 +49,8 @@ def redact_chain(chain: TrajectoryAssertions, redactor: Redactor) -> TrajectoryA
     """A copy of `chain` whose trajectory and results carry the mask, not the matches."""
     if not redactor:
         return chain
-    masked = TrajectoryAssertions(redactor.trajectory(chain.trajectory), soft=True)
+    source = None if chain.source is None else redactor.text(chain.source)
+    masked = TrajectoryAssertions(redactor.trajectory(chain.trajectory), soft=True, source=source)
     masked.results = [redactor.result(result) for result in chain.results]
     return masked
 

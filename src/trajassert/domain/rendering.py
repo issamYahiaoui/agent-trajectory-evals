@@ -7,12 +7,15 @@ _MAX_LISTED_STEPS = 20
 _CONTEXT = 3
 
 
-def render_failure(trajectory: Trajectory, result: CheckResult) -> str:
-    """A header naming the run and the broken expectation, then the steps around it with the
-    offending step marked."""
+def render_failure(
+    trajectory: Trajectory, result: CheckResult, *, source: str | None = None
+) -> str:
+    """A header naming the run (and the file it came from, when known) and the broken
+    expectation, then the steps around it with the offending step marked."""
+    origin = f", file {source!r}" if source else ""
     header = (
         f"{result.name} failed for run {trajectory.run_id!r} "
-        f"(task {trajectory.task_id!r}, harness {trajectory.harness!r})"
+        f"(task {trajectory.task_id!r}, harness {trajectory.harness!r}{origin})"
     )
     lines = [header, f"  {result.message}"]
     listing = _step_listing(trajectory, result)

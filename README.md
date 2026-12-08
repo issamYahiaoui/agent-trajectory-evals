@@ -60,9 +60,9 @@ raw results are in [`bench/results.json`](bench/results.json), with the machine
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 2,808 lines of Python in 33 files | `scc src` |
-| Tests | 1,558 lines of Python in 15 files | `scc tests` |
-| Test suite | 179 tests, 99.6% line coverage, 6.49 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
+| Source | 2,894 lines of Python in 34 files | `scc src` |
+| Tests | 1,654 lines of Python in 16 files | `scc tests` |
+| Test suite | 187 tests, 99.6% line coverage, 7.03 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
 | Runtime dependencies | 3 (pydantic, pydantic-settings, pytest) | `[project.dependencies]` |
 | Docker image | 230 MB | `docker image inspect` of the demo image (`docker compose build`) |
 | Trajectories asserted per second, C1 JSON | p50 18,177/s, p95 12,606/s | parse + 7 checks, 30 runs of 500; p95 is the slow-tail rate |
@@ -166,6 +166,31 @@ checks by test, pass rate by harness) and sends the sample suite's events to it.
 `trajassert.load(path)` detects the format; `trajassert convert run.jsonl` prints C1 JSON. Each
 loader is tested against a fixture recorded by running the real SDK with a scripted model
 ([`scripts/recorders/`](scripts/recorders)).
+
+For a folder of recorded runs, `trajassert.runs(pattern)` gives one test per file, with the run
+id as the test id, so each run passes or fails on its own and needs no loop:
+
+```python
+import pytest
+import trajassert
+
+
+@pytest.mark.parametrize("run", trajassert.runs("runs/**/*.json"))
+def test_refund_flow(agent_run, run):
+    agent_run(run).called_before("check_refund_policy", "issue_refund")
+```
+
+```text
+test_runs.py::test_refund_flow[refund-late-1] PASSED
+test_runs.py::test_refund_flow[refund-early-2] FAILED
+```
+
+A failure names the file the run came from (`file 'runs/refund-early-2.json'` in its first
+line), and so does any failure from `agent_run("path")`. Files are sorted, `**` recurses, and
+the pattern is relative to the working directory. Two files with the same run id get the path
+added to the test id. A file that does not load still becomes a test, named after the file, that
+fails with the loader's reason; a pattern that matches nothing raises `LoaderError` at
+collection, so a moved folder cannot pass by collecting zero tests.
 
 ## Playground
 
