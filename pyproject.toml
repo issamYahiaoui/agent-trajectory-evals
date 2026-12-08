@@ -1,6 +1,6 @@
 [project]
 name = "trajassert"
-version = "0.5.0"
+version = "0.6.0"
 description = "pytest assertions for what an agent did, not just what it said."
 authors = [{ name = "Issam Yahiaoui" }]
 readme = "README.md"

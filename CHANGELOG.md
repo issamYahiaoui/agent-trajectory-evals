@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.5.0...v0.6.0) (2026-12-08)
+
+### Features
+
+* one pytest test per recorded run with trajassert.runs ([f766cb8](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/f766cb842f2c1aaa8d09730bf3c714b9458f9405))
+
 ## [0.5.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.4.2...v0.5.0) (2026-12-07)
 
 ### Features
