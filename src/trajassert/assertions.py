@@ -24,32 +24,45 @@ from trajassert.domain.trajectory import Trajectory
 class TrajectoryAssertionError(AssertionError):
     """A trajectory did not meet an expectation. The message names the offending step."""
 
-    def __init__(self, trajectory: Trajectory, result: CheckResult) -> None:
-        super().__init__(render_failure(trajectory, result))
+    def __init__(
+        self, trajectory: Trajectory, result: CheckResult, *, source: str | None = None
+    ) -> None:
+        super().__init__(render_failure(trajectory, result, source=source))
         self.trajectory = trajectory
         self.result = result
+        self.source = source
 
 
 class TrajectoryAssertions:
     """Chainable assertions bound to one trajectory."""
 
     def __init__(
-        self, trajectory: Trajectory, *, judge: Judge | None = None, soft: bool = False
+        self,
+        trajectory: Trajectory,
+        *,
+        judge: Judge | None = None,
+        soft: bool = False,
+        source: str | None = None,
     ) -> None:
         self.trajectory = trajectory
         self.judge = judge
         self.soft = soft
+        self.source = source  # the file the run came from, named in failure messages
         self.results: list[CheckResult] = []
 
     @property
     def failures(self) -> list[TrajectoryAssertionError]:
         """One error per failed check so far, each with its rendered message."""
-        return [TrajectoryAssertionError(self.trajectory, r) for r in self.results if not r.passed]
+        return [
+            TrajectoryAssertionError(self.trajectory, r, source=self.source)
+            for r in self.results
+            if not r.passed
+        ]
 
     def _record(self, result: CheckResult) -> Self:
         self.results.append(result)
         if not result.passed and not self.soft:
-            raise TrajectoryAssertionError(self.trajectory, result)
+            raise TrajectoryAssertionError(self.trajectory, result, source=self.source)
         return self
 
     def called(self, tool: str, *, times: int | None = None, at_least: int = 1) -> Self:

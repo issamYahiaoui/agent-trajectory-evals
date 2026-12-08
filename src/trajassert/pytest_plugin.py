@@ -6,6 +6,10 @@ Registered through the `pytest11` entry point, so installing `trajassert` is eno
         run = agent_run("runs/refund.json")          # any supported format, or a Trajectory
         run.called("lookup_order").never_called("delete_account").cost_under(0.05)
 
+    @pytest.mark.parametrize("run", trajassert.runs("runs/*.json"))  # one test per file
+    def test_each_run(agent_run, run):
+        agent_run(run).never_called("delete_account")
+
 Every check in a test runs (soft assertions), the test fails at the end listing each failed
 check, and the session writes what was asked for: `--trail-score`, `--trail-html`,
 `--trail-otel`. `--trail-redact=REGEX` (repeatable) masks matches in all of them, and in the
@@ -32,6 +36,7 @@ from trajassert.assertions import TrajectoryAssertions
 from trajassert.domain.redaction import InvalidRedactionPatternError, Redactor
 from trajassert.domain.score import Outcome
 from trajassert.domain.trajectory import Trajectory
+from trajassert.recorded import RecordedRun
 
 _SUITE = pytest.StashKey[SuiteRecorder]()
 _ORDER = pytest.StashKey[dict[str, int]]()
@@ -53,13 +58,18 @@ class AgentRun:
 
     def __call__(
         self,
-        source: Trajectory | str | os.PathLike[str],
+        source: Trajectory | RecordedRun | str | os.PathLike[str],
         *,
         format: Format | None = None,
         judge: Judge | None = None,
     ) -> TrajectoryAssertions:
-        trajectory = source if isinstance(source, Trajectory) else load(source, format=format)
-        return self._recorder.open(trajectory, judge=judge or self._judge)
+        if isinstance(source, Trajectory):
+            trajectory, origin = source, None
+        elif isinstance(source, RecordedRun):
+            trajectory, origin = source.load(), str(source)
+        else:
+            trajectory, origin = load(source, format=format), os.fspath(source)
+        return self._recorder.open(trajectory, judge=judge or self._judge, source=origin)
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:

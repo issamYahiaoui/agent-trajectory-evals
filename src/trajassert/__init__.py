@@ -16,11 +16,13 @@ from trajassert.adapters.loaders import (
 from trajassert.assertions import TrajectoryAssertionError, TrajectoryAssertions, expect
 from trajassert.domain.checks import CheckResult
 from trajassert.domain.trajectory import SCHEMA_VERSION, Step, Trajectory, Usage
+from trajassert.recorded import RecordedRun, runs
 
 __all__ = [
     "SCHEMA_VERSION",
     "CheckResult",
     "LoaderError",
+    "RecordedRun",
     "Step",
     "Trajectory",
     "TrajectoryAssertionError",
@@ -37,4 +39,5 @@ __all__ = [
     "load_otel",
     "load_otel_all",
     "load_pydantic_ai",
+    "runs",
 ]
