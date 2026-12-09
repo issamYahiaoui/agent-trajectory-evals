@@ -77,6 +77,10 @@ class TrajectoryAssertions:
         """Every call to `then` came after a call to `first`."""
         return self._record(checks.called_before(self.trajectory, first, then))
 
+    def called_in_order(self, tools: Sequence[str]) -> Self:
+        """The tools were called in this order; other calls may come between them."""
+        return self._record(checks.called_in_order(self.trajectory, tools))
+
     def max_steps(self, limit: int) -> Self:
         """The run took at most `limit` steps."""
         return self._record(checks.max_steps(self.trajectory, limit))
