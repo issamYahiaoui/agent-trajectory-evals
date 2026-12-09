@@ -133,6 +133,61 @@ def called_before(trajectory: Trajectory, first: str, then: str) -> CheckResult:
     return _pass(name, f"{first!r} (step {earliest_first}) came before every {then!r} call")
 
 
+def called_in_order(trajectory: Trajectory, tools: Sequence[str]) -> CheckResult:
+    """The tools were called in this order, as a subsequence of the tool calls: other calls
+    may come between them, and a tool listed twice needs two calls.
+
+    Each tool is matched to its earliest call after the previous match, so the check passes
+    exactly when some ordering exists. On failure, `offending_step` is the first call to the
+    missing tool that came too early, when there is one.
+    """
+    if isinstance(tools, str) or not tools:
+        raise ValueError('expected a list of tool names, like ["a", "b"]')
+    name = f"called_in_order({list(tools)!r})"
+    calls = trajectory.tool_calls
+    matched: list[Step] = []
+    position = 0
+    for tool in tools:
+        found = next((i for i in range(position, len(calls)) if calls[i].name == tool), None)
+        if found is None:
+            return _out_of_order(trajectory, name, tool, matched)
+        matched.append(calls[found])
+        position = found + 1
+    order = ", ".join(f"{step.name!r} (step {step.index})" for step in matched)
+    return _pass(name, f"called in order: {order}")
+
+
+def _out_of_order(
+    trajectory: Trajectory, name: str, tool: str, matched: Sequence[Step]
+) -> CheckResult:
+    related = [step.index for step in matched]
+    if not matched:
+        return _fail(
+            name,
+            f"expected {tool!r} to be called first, but it was never called; "
+            f"the agent called {_describe_calls(trajectory)}",
+        )
+    previous = matched[-1]
+    expected = f"expected {tool!r} to be called after {previous.name!r} at {_step_label(previous)}"
+    every_call = trajectory.calls_to(tool)
+    if not every_call:
+        return _fail(name, f"{expected}, but {tool!r} was never called", related=related)
+    earlier = [step for step in every_call if step.index < previous.index]
+    if not earlier:  # the tool is listed twice and its only call is the one already matched
+        return _fail(name, f"{expected}, but it was not called again", related=related)
+    # The call that broke the order: the first one made while `previous` was still awaited,
+    # or, if every call came even earlier, the first call of all.
+    floor = matched[-2].index if len(matched) > 1 else -1
+    too_early = next((s for s in earlier if s.index > floor), earlier[0])
+    return _fail(
+        name,
+        f"{expected}, but {tool!r} was only called before it, at "
+        + ", ".join(f"step {step.index}" for step in earlier),
+        offending_step=too_early.index,
+        related=related,
+    )
+
+
 def max_steps(trajectory: Trajectory, limit: int) -> CheckResult:
     """The run took no more than `limit` steps."""
     name = f"max_steps({limit})"

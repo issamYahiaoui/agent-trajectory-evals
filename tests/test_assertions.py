@@ -117,6 +117,85 @@ def test_called_before_catches_a_later_repeat_without_a_prior_first(
     assert error.result.offending_step == 1
 
 
+# called_in_order ----------------------------------------------------------------------------
+
+REFUND_FLOW = ["lookup_order", "check_refund_policy", "issue_refund"]
+
+
+def test_called_in_order_passes_on_the_full_flow(refund_run: Trajectory) -> None:
+    chain = expect(refund_run).called_in_order(REFUND_FLOW)
+    assert chain.results[-1].message == (
+        "called in order: 'lookup_order' (step 1), 'check_refund_policy' (step 2), "
+        "'issue_refund' (step 3)"
+    )
+
+
+def test_called_in_order_passes_on_a_subsequence_with_calls_in_between(
+    refund_run: Trajectory,
+) -> None:
+    longer = _with_extra_call(refund_run, "send_email", {"to": "customer"})
+    longer = _with_extra_call(longer, "lookup_order", {"order_id": "B-1"})
+    expect(longer).called_in_order(["lookup_order", "issue_refund", "send_email"])
+    expect(longer).called_in_order(["lookup_order", "lookup_order"])
+
+
+def test_called_in_order_fails_naming_the_step_that_breaks_the_order(
+    refund_run: Trajectory,
+) -> None:
+    swapped = _with_steps(refund_run, ["lookup_order", "issue_refund", "check_refund_policy"])
+    error = _failure(lambda: expect(swapped).called_in_order(REFUND_FLOW))
+    message = str(error)
+    assert (
+        "called_in_order(['lookup_order', 'check_refund_policy', 'issue_refund']) failed" in message
+    )
+    assert (
+        "expected 'issue_refund' to be called after 'check_refund_policy' at step 3, "
+        "but 'issue_refund' was only called before it, at step 2" in message
+    )
+    assert error.result.offending_step == 2
+    assert error.result.related_steps == (1, 3)
+    assert "issue_refund(" in _marked_line(message)
+
+
+def test_called_in_order_marks_the_first_call_made_too_early(refund_run: Trajectory) -> None:
+    # c is called at 1 (before a) and at 3 (after a, before b): step 3 is where the order broke.
+    run = _with_steps(refund_run, ["c", "a", "c", "b"])
+    error = _failure(lambda: expect(run).called_in_order(["a", "b", "c"]))
+    assert error.result.offending_step == 3
+    assert "was only called before it, at step 1, step 3" in str(error)
+
+
+def test_called_in_order_fails_when_the_first_tool_is_missing(refund_run: Trajectory) -> None:
+    error = _failure(
+        lambda: expect(refund_run).called_in_order(["verify_identity", "lookup_order"])
+    )
+    assert "expected 'verify_identity' to be called first, but it was never called" in str(error)
+    assert "'lookup_order'" in str(error)
+    assert error.result.offending_step is None
+
+
+def test_called_in_order_fails_when_a_later_tool_is_missing(refund_run: Trajectory) -> None:
+    error = _failure(lambda: expect(refund_run).called_in_order([*REFUND_FLOW, "send_email"]))
+    assert (
+        "expected 'send_email' to be called after 'issue_refund' at step 3, "
+        "but 'send_email' was never called" in str(error)
+    )
+    assert error.result.related_steps == (1, 2, 3)
+
+
+def test_called_in_order_fails_when_a_repeated_tool_is_called_once(
+    refund_run: Trajectory,
+) -> None:
+    error = _failure(lambda: expect(refund_run).called_in_order(["lookup_order", "lookup_order"]))
+    assert "after 'lookup_order' at step 1, but it was not called again" in str(error)
+
+
+@pytest.mark.parametrize("tools", [[], "lookup_order"])
+def test_called_in_order_needs_a_list_of_names(refund_run: Trajectory, tools: Any) -> None:
+    with pytest.raises(ValueError, match="expected a list of tool names"):
+        expect(refund_run).called_in_order(tools)
+
+
 # max_steps ----------------------------------------------------------------------------------
 
 
@@ -253,4 +332,17 @@ def _with_extra_call(trajectory: Trajectory, tool: str, arguments: dict[str, Any
     data["steps"].append(
         {"index": len(data["steps"]), "type": "tool_call", "name": tool, "arguments": arguments}
     )
+    return Trajectory.model_validate(data)
+
+
+def _with_steps(trajectory: Trajectory, tools: list[str]) -> Trajectory:
+    """The run with its tool calls replaced by calls to `tools`, in order, from step 1."""
+    data = trajectory.model_dump()
+    first, last = data["steps"][0], data["steps"][-1]
+    calls = [
+        {"index": i, "type": "tool_call", "name": tool, "arguments": {"order_id": "A-1042"}}
+        for i, tool in enumerate(tools, start=1)
+    ]
+    last["index"] = len(tools) + 1
+    data["steps"] = [first, *calls, last]
     return Trajectory.model_validate(data)

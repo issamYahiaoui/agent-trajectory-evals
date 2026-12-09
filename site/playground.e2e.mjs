@@ -55,8 +55,8 @@ async function desktop(browser) {
   await waitForSummary(page, '5 passed, 2 failed');
   const failures = await page.locator('.check[data-passed="false"] code').allTextContents();
   check(
-    failures.some((name) => name.startsWith('called_before')),
-    'the regression preset fails called_before',
+    failures.some((name) => name.startsWith('called_in_order')),
+    'the regression preset fails called_in_order',
   );
 
   await page.fill('#assertions', 'calld("lookup_order")');

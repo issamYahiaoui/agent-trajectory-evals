@@ -26,7 +26,7 @@ DIST = ROOT / "site" / "dist"
 REPO = "https://github.com/issamYahiaoui/agent-trajectory-evals"
 PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/"
 REFUND_CHECKS = """called("lookup_order")
-called_before("check_refund_policy", "issue_refund")
+called_in_order(["lookup_order", "check_refund_policy", "issue_refund"])
 tool_args("issue_refund", where={"order_id": "A-1042", "amount": 59.0})
 never_called("delete_account")
 max_steps(8)
