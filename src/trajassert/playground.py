@@ -29,6 +29,7 @@ ASSERTIONS: tuple[str, ...] = (
     "called",
     "never_called",
     "called_before",
+    "called_in_order",
     "max_steps",
     "tool_args",
     "final_answer",
@@ -175,7 +176,7 @@ def run_checks(trajectory: Trajectory, calls: Sequence[Call]) -> list[CheckView]
         method: Callable[..., TrajectoryAssertions] = getattr(chain, call.name)
         try:
             method(*call.args, **call.kwargs)
-        except TypeError as error:
+        except (TypeError, ValueError) as error:
             raise PlaygroundError(f"line {call.line}: {call.name}(): {error}") from error
         views.append(_view(trajectory, call.line, chain.results[-1]))
     return views

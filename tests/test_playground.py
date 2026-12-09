@@ -139,3 +139,18 @@ def test_load_text_detects_the_format() -> None:
     assert detect_text_format(OTEL) == "otel"
     assert load_text(REFUND).run_id == "run-0001"
     assert load_text(OTEL, format="otel").final_answer is not None
+
+
+def test_called_in_order_runs_in_the_playground() -> None:
+    flow = 'called_in_order(["lookup_order", "check_refund_policy", "issue_refund"])'
+    assert evaluate(REFUND, flow).checks[0].passed
+    (check,) = evaluate(SKIPS_POLICY, flow).checks
+    assert not check.passed
+    assert check.offending_step == 2
+    assert "> [  2] issue_refund" in check.explanation
+
+
+def test_an_empty_order_is_a_readable_error() -> None:
+    result = evaluate(REFUND, "called_in_order([])")
+    assert result.error is not None
+    assert result.error.startswith("Assertions: line 1: called_in_order(): expected a list")
