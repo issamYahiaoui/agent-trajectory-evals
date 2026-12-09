@@ -60,9 +60,9 @@ raw results are in [`bench/results.json`](bench/results.json), with the machine
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 2,894 lines of Python in 34 files | `scc src` |
-| Tests | 1,654 lines of Python in 16 files | `scc tests` |
-| Test suite | 187 tests, 99.6% line coverage, 7.03 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
+| Source | 2,939 lines of Python in 34 files | `scc src` |
+| Tests | 1,757 lines of Python in 16 files | `scc tests` |
+| Test suite | 198 tests, 99.6% line coverage, 8.63 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
 | Runtime dependencies | 3 (pydantic, pydantic-settings, pytest) | `[project.dependencies]` |
 | Docker image | 230 MB | `docker image inspect` of the demo image (`docker compose build`) |
 | Trajectories asserted per second, C1 JSON | p50 18,177/s, p95 12,606/s | parse + 7 checks, 30 runs of 500; p95 is the slow-tail rate |
@@ -86,7 +86,7 @@ flowchart LR
     CA[Claude Agent SDK<br>stream-json]
   end
   Sources --> L[loaders<br>adapters] --> T[Trajectory<br>contract C1]
-  T --> X["expect(run) / agent_run(run)<br>checks: called, never_called,<br>called_before, max_steps,<br>tool_args, final_answer,<br>cost_under, fact"]
+  T --> X["expect(run) / agent_run(run)<br>checks: called, never_called,<br>called_before, called_in_order,<br>max_steps, tool_args,<br>final_answer, cost_under, fact"]
   J[Judge port<br>FakeJudge, OpenAI-compatible] -. facts only .-> X
   X --> P[pytest plugin]
   P --> S[score.json]
@@ -112,6 +112,11 @@ flowchart LR
      > [  3] issue_refund(order_id='B-2001', amount=120.0)
        [  4] model scripted-policy-v1
    ```
+
+   For a flow of three or more tools, `called_in_order(["lookup_order", "check_refund_policy",
+   "issue_refund"])` passes when the calls appear in that order, with any other calls in
+   between, and its failure names the first step that breaks the order. `called_before(a, b)`
+   is stricter about two tools: every call to `b` must come after a call to `a`.
 
 3. In the **`agent_run` fixture** every check runs (soft assertions), the test fails at the end
    with each failure, and the session writes a score file (share of checks passed), a
@@ -200,8 +205,8 @@ any recorded SDK output the loaders read), write assertions one per line, and ea
 pass or fail with the same explanation pytest would print, the offending step highlighted.
 
 - Assertion lines are parsed, not executed: `called`, `never_called`, `called_before`,
-  `max_steps`, `tool_args`, `final_answer` and `cost_under`, with literal arguments only.
-  Predicates (`where=lambda ...`) and judge facts need a real test.
+  `called_in_order`, `max_steps`, `tool_args`, `final_answer` and `cost_under`, with literal
+  arguments only. Predicates (`where=lambda ...`) and judge facts need a real test.
 - While Pyodide loads (a few seconds), the page shows the result recorded for the example when
   the site was built, and says so. Nothing typed is sent anywhere or stored.
 - The engine is `trajassert.playground`; `make site` builds the page, and

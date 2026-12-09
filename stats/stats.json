@@ -1,10 +1,10 @@
 {
   "source": {
-    "code": 2894,
+    "code": 2939,
     "files": 34
   },
   "tests": {
-    "code": 1654,
+    "code": 1757,
     "files": 16
   },
   "runtime_dependencies": [
@@ -13,9 +13,9 @@
     "pytest"
   ],
   "suite": {
-    "count": 187,
+    "count": 198,
     "line_coverage": 99.6,
-    "wall_s": 7.03
+    "wall_s": 8.63
   },
   "docker_image_mb": 230
 }
