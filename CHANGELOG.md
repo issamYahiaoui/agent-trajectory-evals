@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.6.0...v0.7.0) (2026-12-09)
+
+### Features
+
+* called_in_order asserts an ordered subsequence of tool calls ([3368230](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/336823099a60717d40a373fa66ee28d36095d772))
+* **playground:** accept called_in_order and use it in the refund presets ([ee45df4](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/ee45df4e7bde76cb1446f0a790554256011b982c))
+
 ## [0.6.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.5.0...v0.6.0) (2026-12-08)
 
 ### Features
