@@ -1,7 +1,9 @@
 """Collect what each test asserted, then turn it into a score file.
 
 The pytest plugin drives this: one `TestRecorder` per test, filled by the `agent_run`
-fixture, and a `SuiteRecorder` that keeps every finished test for the reports.
+fixture, and a `SuiteRecorder` that keeps every finished test for the reports. Runs opened
+together with `agent_run.many` form a group that fails the test only when its pass rate is
+below the minimum; each of its runs is still recorded on its own.
 
 Under pytest-xdist each worker has its own `SuiteRecorder`; `dump` turns it into JSON the
 worker hands back, and the controller's recorder `merge`s every worker's dump, so the score
@@ -11,6 +13,7 @@ With a `Redactor` (`pytest --trail-redact`), every chain is masked as it is reco
 score file, the HTML report, the events and a worker's dump never hold the unmasked text.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
@@ -19,19 +22,33 @@ from pydantic import BaseModel, ConfigDict
 from trajassert.application.ports import Judge
 from trajassert.assertions import TrajectoryAssertions
 from trajassert.domain.checks import CheckResult
+from trajassert.domain.pass_rate import PassRate, pass_rate
 from trajassert.domain.redaction import Redactor
+from trajassert.domain.rendering import render_pass_rate
 from trajassert.domain.score import CheckRecord, Outcome, RunRecord, ScoreFile, TestRecord
 from trajassert.domain.trajectory import Trajectory
+from trajassert.repeated import RepeatedRuns
+
+
+@dataclass(frozen=True, slots=True)
+class _Group:
+    """Chains `start` to `stop` (exclusive) were opened together by `open_many`."""
+
+    start: int
+    stop: int
+    min_pass_rate: float
 
 
 @dataclass(slots=True)
 class TestRecorder:
-    """The assertion chains one test opened, in order."""
+    """The assertion chains one test opened, in order, and which of them form a group of
+    repeated runs judged by pass rate."""
 
     __test__ = False
 
     nodeid: str
     chains: list[TrajectoryAssertions] = field(default_factory=list[TrajectoryAssertions])
+    groups: list[_Group] = field(default_factory=list[_Group])
 
     def open(
         self, trajectory: Trajectory, *, judge: Judge | None, source: str | None = None
@@ -40,9 +57,62 @@ class TestRecorder:
         self.chains.append(chain)
         return chain
 
+    def open_many(
+        self,
+        runs: Sequence[tuple[Trajectory, str | None]],
+        *,
+        judge: Judge | None,
+        min_pass_rate: float,
+    ) -> RepeatedRuns:
+        """One chain per `(trajectory, source)`, judged together by `min_pass_rate`."""
+        chains = [
+            TrajectoryAssertions(run, judge=judge, soft=True, source=src) for run, src in runs
+        ]
+        group = RepeatedRuns(chains, min_pass_rate=min_pass_rate)
+        start = len(self.chains)
+        self.chains.extend(chains)
+        self.groups.append(_Group(start, len(self.chains), group.min_pass_rate))
+        return group
+
     def redacted(self, redactor: Redactor) -> list[TrajectoryAssertions]:
         """The chains with trajectories and check messages masked by `redactor`."""
         return [redact_chain(chain, redactor) for chain in self.chains]
+
+    def pass_rates(self) -> list[PassRate]:
+        """The pass rate of each group, in the order the groups were opened."""
+        return [self._rate(self.chains, group) for group in self.groups]
+
+    @staticmethod
+    def _rate(chains: list[TrajectoryAssertions], group: _Group) -> PassRate:
+        members = chains[group.start : group.stop]
+        return pass_rate([not chain.failures for chain in members], group.min_pass_rate)
+
+    def failure_messages(self, redactor: Redactor) -> list[str]:
+        """Why the test fails, masked: each failed check of a chain outside any group, and
+        one message per group whose pass rate is below its minimum."""
+        chains = self.redacted(redactor)
+        grouped = {i for group in self.groups for i in range(group.start, group.stop)}
+        messages = [
+            str(failure)
+            for i, chain in enumerate(chains)
+            if i not in grouped
+            for failure in chain.failures
+        ]
+        for group in self.groups:
+            rate = self._rate(chains, group)
+            if rate.met:
+                continue
+            failing = [chains[group.start + position] for position in rate.failing]
+            messages.append(
+                render_pass_rate(
+                    rate,
+                    [
+                        (chain.trajectory, chain.source, [str(f) for f in chain.failures])
+                        for chain in failing
+                    ],
+                )
+            )
+        return messages
 
 
 def redact_chain(chain: TrajectoryAssertions, redactor: Redactor) -> TrajectoryAssertions:

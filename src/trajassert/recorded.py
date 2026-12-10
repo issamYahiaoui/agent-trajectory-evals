@@ -60,6 +60,17 @@ def _unique(ids: list[str], runs: list[RecordedRun]) -> list[str]:
     ]
 
 
+def expand(pattern: str | os.PathLike[str]) -> list[Path]:
+    """The files matching `pattern`, sorted (`**` recurses); `LoaderError` when none do, so
+    a moved folder fails loudly instead of matching nothing."""
+    text: str = os.fspath(pattern)
+    paths = sorted(Path(found) for found in glob.glob(text, recursive=True))
+    paths = [path for path in paths if path.is_file()]
+    if not paths:
+        raise LoaderError(f"no recorded runs match {text!r}")
+    return paths
+
+
 def runs(pattern: str | os.PathLike[str], *, format: Format | None = None) -> "list[ParameterSet]":
     """pytest params, one per file matching `pattern` (sorted, `**` recurses), with the run
     id as the test id. The pattern is relative to the working directory, like `agent_run`.
@@ -69,15 +80,11 @@ def runs(pattern: str | os.PathLike[str], *, format: Format | None = None) -> "l
     """
     import pytest  # noqa: PLC0415 - keeps `import trajassert` free of pytest (the playground)
 
-    text: str = os.fspath(pattern)
-    paths = sorted(Path(found) for found in glob.glob(text, recursive=True))
-    paths = [path for path in paths if path.is_file()]
-    if not paths:
-        raise LoaderError(f"no recorded runs match {text!r}")
+    paths = expand(pattern)
     collected = [_collect(path, format) for path in paths]
     found = [run for run, _ in collected]
     ids = _unique([run_id for _, run_id in collected], found)
     return [pytest.param(run, id=run_id) for run, run_id in zip(found, ids, strict=True)]
 
 
-__all__ = ["RecordedRun", "runs"]
+__all__ = ["RecordedRun", "expand", "runs"]
