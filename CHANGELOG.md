@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.7.0...v0.8.0) (2026-12-10)
+
+### Features
+
+* judge repeated runs of a task by pass rate ([8627a7b](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/8627a7b9be77c306a05fe403762111a3d828c05c))
+* **plugin:** add agent_run.many with min_pass_rate and a JUnit pass rate ([3311649](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/33116499797030f23e7c1ee7989e3f9f77676d37))
+
 ## [0.7.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.6.0...v0.7.0) (2026-12-09)
 
 ### Features
