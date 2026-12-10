@@ -60,9 +60,9 @@ raw results are in [`bench/results.json`](bench/results.json), with the machine
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 2,939 lines of Python in 34 files | `scc src` |
-| Tests | 1,757 lines of Python in 16 files | `scc tests` |
-| Test suite | 198 tests, 99.6% line coverage, 8.63 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
+| Source | 3,149 lines of Python in 36 files | `scc src` |
+| Tests | 1,942 lines of Python in 18 files | `scc tests` |
+| Test suite | 218 tests, 99.6% line coverage, 8.44 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
 | Runtime dependencies | 3 (pydantic, pydantic-settings, pytest) | `[project.dependencies]` |
 | Docker image | 230 MB | `docker image inspect` of the demo image (`docker compose build`) |
 | Trajectories asserted per second, C1 JSON | p50 18,177/s, p95 12,606/s | parse + 7 checks, 30 runs of 500; p95 is the slow-tail rate |
@@ -122,6 +122,23 @@ flowchart LR
    with each failure, and the session writes a score file (share of checks passed), a
    self-contained HTML report, JUnit properties and, with `--trail-otel`, one
    `gen_ai.evaluation.result` event per check with the commit attached.
+
+   A nondeterministic agent is better judged on how often it gets a task right.
+   `agent_run.many(sources, min_pass_rate=0.8)` applies each check to every run (a glob such
+   as `"runs/refund-*.json"`, or a list of trajectories, recorded runs or paths), records
+   each run in the score file and the report, and fails the test only when fewer than 80% of
+   the runs pass all their checks. The failure lists the failing runs:
+
+   ```text
+   pass rate 3/5 (60%) is below the required 80% over 5 repeated run(s)
+     failing runs:
+       #2 run 'refund-2', file 'runs/refund-2.json': 1 check(s) failed
+       #5 run 'refund-5', file 'runs/refund-5.json': 2 check(s) failed
+   ```
+
+   followed by each of those failures with its steps. JUnit gets a `trail.pass_rate`
+   property (`3/5`). The suite score still counts every check of every run, so a run that
+   fails inside a passing group lowers the score on the pull request.
 
    Failure messages and reports quote tool arguments, results and answers. Pass
    `--trail-redact=REGEX` (repeatable) to mask every match with `[redacted]` before anything
@@ -263,9 +280,9 @@ the test files you already have, and a number on the pull request.
 - **You need a hosted dashboard or dataset management.** Out of scope; use one of the tools above
   or an observability platform.
 - **You want ready-made LLM judges for quality.** Trail ships a judge port, not a judge library.
-- **Your agent is nondeterministic and you test against live models.** Trail asserts on the run
-  you give it; it does not sample, retry or average. Record runs (for example through
-  `llm-replay-proxy`) or accept flaky tests.
+- **You want Trail to run your agent.** Trail asserts on the runs you give it. `agent_run.many`
+  judges repeated runs by pass rate, but producing those runs (and paying for them) is up to
+  your test or a recording step, for example through `llm-replay-proxy`.
 - **Your trajectories carry data you cannot write to CI logs and cannot match with a regular
   expression.** `--trail-redact` masks string values that match; it does not touch numbers,
   dictionary keys, run ids or tool names, `expect()` used outside the `agent_run` fixture, or

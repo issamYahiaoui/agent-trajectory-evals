@@ -10,6 +10,9 @@ Registered through the `pytest11` entry point, so installing `trajassert` is eno
     def test_each_run(agent_run, run):
         agent_run(run).never_called("delete_account")
 
+    def test_mostly_right(agent_run):                # repeated runs, judged by pass rate
+        agent_run.many("runs/refund-*.json", min_pass_rate=0.8).called("lookup_order")
+
 Every check in a test runs (soft assertions), the test fails at the end listing each failed
 check, and the session writes what was asked for: `--trail-score`, `--trail-html`,
 `--trail-otel`. `--trail-redact=REGEX` (repeatable) masks matches in all of them, and in the
@@ -22,7 +25,7 @@ which merges them in collection order and writes one score file, report and set 
 
 import os
 import subprocess
-from collections.abc import Generator
+from collections.abc import Generator, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +39,10 @@ from trajassert.assertions import TrajectoryAssertions
 from trajassert.domain.redaction import InvalidRedactionPatternError, Redactor
 from trajassert.domain.score import Outcome
 from trajassert.domain.trajectory import Trajectory
-from trajassert.recorded import RecordedRun
+from trajassert.recorded import RecordedRun, expand
+from trajassert.repeated import RepeatedRuns
+
+type Source = Trajectory | RecordedRun | str | os.PathLike[str]
 
 _SUITE = pytest.StashKey[SuiteRecorder]()
 _ORDER = pytest.StashKey[dict[str, int]]()
@@ -57,19 +63,42 @@ class AgentRun:
         self._judge = judge
 
     def __call__(
+        self, source: Source, *, format: Format | None = None, judge: Judge | None = None
+    ) -> TrajectoryAssertions:
+        trajectory, origin = _resolve(source, format)
+        return self._recorder.open(trajectory, judge=judge or self._judge, source=origin)
+
+    def many(
         self,
-        source: Trajectory | RecordedRun | str | os.PathLike[str],
+        sources: str | os.PathLike[str] | Iterable[Source],
         *,
+        min_pass_rate: float,
         format: Format | None = None,
         judge: Judge | None = None,
-    ) -> TrajectoryAssertions:
-        if isinstance(source, Trajectory):
-            trajectory, origin = source, None
-        elif isinstance(source, RecordedRun):
-            trajectory, origin = source.load(), str(source)
+    ) -> RepeatedRuns:
+        """Repeated runs of one task: each check applies to every run, and the test fails
+        when the share of runs passing all their checks is below `min_pass_rate`.
+
+        `sources` is a glob pattern (`"runs/refund-*.json"`) or a list of anything
+        `agent_run` accepts: trajectories, recorded runs or paths.
+        """
+        if isinstance(sources, str | os.PathLike):
+            found: Iterable[Source] = expand(sources)
         else:
-            trajectory, origin = load(source, format=format), os.fspath(source)
-        return self._recorder.open(trajectory, judge=judge or self._judge, source=origin)
+            found = sources
+        runs = [_resolve(source, format) for source in found]
+        return self._recorder.open_many(
+            runs, judge=judge or self._judge, min_pass_rate=min_pass_rate
+        )
+
+
+def _resolve(source: Source, format: Format | None) -> tuple[Trajectory, str | None]:
+    """The trajectory behind `source`, and the file it came from when there is one."""
+    if isinstance(source, Trajectory):
+        return source, None
+    if isinstance(source, RecordedRun):
+        return source.load(), str(source)
+    return load(source, format=format), os.fspath(source)
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -170,10 +199,9 @@ def pytest_runtest_call(item: pytest.Item) -> Generator[None]:
     recorder = item.stash.get(_TEST, None)
     suite = item.config.stash.get(_SUITE, None)
     redactor = suite.redactor if suite else Redactor()
-    chains = recorder.redacted(redactor) if recorder else []
-    failures = [f for chain in chains for f in chain.failures]
+    failures = recorder.failure_messages(redactor) if recorder else []
     if failures:
-        details = "\n\n".join(str(failure) for failure in failures)
+        details = "\n\n".join(failures)
         raise TrailChecksFailedError(f"{len(failures)} trajectory check(s) failed\n\n{details}")
     return result
 
@@ -203,6 +231,7 @@ def pytest_runtest_makereport(
     item.user_properties.extend(
         [("trail.checks_passed", passed), ("trail.checks_total", total)]
         + [("trail.run_id", run.run_id) for run in record.runs]
+        + [("trail.pass_rate", f"{r.passed}/{r.total}") for r in recorder.pass_rates()]
     )
     return report
 

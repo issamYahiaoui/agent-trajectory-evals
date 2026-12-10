@@ -1,6 +1,6 @@
 # 4. Soft checks in agent_run, and what the score means
 
-Status: accepted (M4, M5)
+Status: accepted (M4, M5; repeated runs added later)
 
 ## Context
 
@@ -23,6 +23,11 @@ written in, and one early failure would hide every later regression.
   downloading a stored score. A `base-score-file` input covers suites too slow or too costly
   to run twice. With no base score, the comment reports the head score and never fails.
 - One comment per pull request, found by a hidden marker and edited in place.
+- **Repeated runs** (`agent_run.many(..., min_pass_rate=...)`) are one group per call. Each
+  run is recorded like any other, so the score counts every check of every run. Only the
+  test's outcome changes: a run that fails does not fail the test while the share of runs
+  passing all their checks is at least the minimum. The score file format does not change,
+  so an older Action can still read a newer file.
 
 ## Consequences
 
