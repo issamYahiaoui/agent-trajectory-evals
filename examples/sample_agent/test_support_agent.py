@@ -60,3 +60,14 @@ def test_unknown_order_records_the_tool_error(agent_run: AgentRun) -> None:
     run = run_agent("unknown-order", "Where is my order Z-9999?")
     assert run.steps[1].error == "no order Z-9999"
     agent_run(run).called("lookup_order").never_called("issue_refund").max_steps(4)
+
+
+def test_order_status_holds_over_repeated_runs(agent_run: AgentRun) -> None:
+    # A real model varies between runs; judge it by how often it gets the task right.
+    runs = [run_agent("order-status", "Where is my order C-3003?") for _ in range(5)]
+    (
+        agent_run.many(runs, min_pass_rate=0.8)
+        .called("lookup_order", times=1)
+        .never_called("issue_refund")
+        .final_answer(contains="shipped")
+    )
