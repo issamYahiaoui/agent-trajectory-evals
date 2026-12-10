@@ -17,12 +17,14 @@ from trajassert.assertions import TrajectoryAssertionError, TrajectoryAssertions
 from trajassert.domain.checks import CheckResult
 from trajassert.domain.trajectory import SCHEMA_VERSION, Step, Trajectory, Usage
 from trajassert.recorded import RecordedRun, runs
+from trajassert.repeated import RepeatedRuns
 
 __all__ = [
     "SCHEMA_VERSION",
     "CheckResult",
     "LoaderError",
     "RecordedRun",
+    "RepeatedRuns",
     "Step",
     "Trajectory",
     "TrajectoryAssertionError",

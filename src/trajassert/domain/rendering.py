@@ -1,6 +1,9 @@
 """Turn a failed check into a message a person can read in a pytest failure."""
 
+from collections.abc import Sequence
+
 from trajassert.domain.checks import CheckResult
+from trajassert.domain.pass_rate import PassRate
 from trajassert.domain.trajectory import Step, Trajectory
 
 _MAX_LISTED_STEPS = 20
@@ -64,3 +67,22 @@ def _describe_step(step: Step) -> str:
             body = body[:97] + "..."
     error = f"  !! {step.error}" if step.error else ""
     return f"[{step.index:>3}] {body}{error}"
+
+
+def render_pass_rate(
+    rate: PassRate, failing: Sequence[tuple[Trajectory, str | None, Sequence[str]]]
+) -> str:
+    """A header with the pass rate, one line per failing run (its position among the runs,
+    its id, its file when known and how many checks failed), then each failure in full.
+
+    `failing` holds, for each run in `rate.failing`, the run, its source and its failures.
+    """
+    lines = [f"{rate.describe()} over {rate.total} repeated run(s)", "  failing runs:"]
+    for position, (trajectory, source, failures) in zip(rate.failing, failing, strict=True):
+        origin = f", file {source!r}" if source else ""
+        lines.append(
+            f"    #{position + 1} run {trajectory.run_id!r}{origin}: "
+            f"{len(failures)} check(s) failed"
+        )
+    details = [failure for _, _, failures in failing for failure in failures]
+    return "\n\n".join(["\n".join(lines), *details])
