@@ -1,11 +1,15 @@
 name: Trail
 
-# Runs this repository's own Action on the sample agent: the trajectory tests run on the
-# pull request and on its base branch, and one comment shows the score change.
+# Runs this repository's own Action on the sample agent. On main it stores the score file as
+# the `trail-score` artifact; on a pull request it compares with the newest one (running the
+# suite on the base branch only when there is none) and one comment shows the score change.
 on:
   pull_request:
+  push:
+    branches: [main]
 
 permissions:
+  actions: read
   contents: read
   pull-requests: write
 
@@ -27,6 +31,14 @@ jobs:
           python: ${{ github.workspace }}/.venv/bin/python
           pytest-args: examples/sample_agent
           threshold: "0.05"
+          base-from-artifact: "true"
+      - name: Store the score for pull requests
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: trail-score
+          path: ${{ steps.trail.outputs.score-file }}
+          retention-days: 90
       - name: Upload the HTML report
         if: always()
         uses: actions/upload-artifact@v4
