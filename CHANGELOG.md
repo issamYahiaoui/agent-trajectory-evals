@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.8.0...v0.9.0) (2026-12-11)
+
+### Features
+
+* **action:** add base-from-artifact to skip re-running the base branch ([ab93d77](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/ab93d7708aed807c3a9e38bb4698c0fb69c83822))
+* **cli:** add base-score to read a score file stored as a workflow artifact ([34098cd](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/34098cd84b80ee6660d4c621f3995995a4a97bc4))
+
 ## [0.8.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.7.0...v0.8.0) (2026-12-10)
 
 ### Features
