@@ -2,9 +2,14 @@
 
     trajassert diff BASE.json HEAD.json [--threshold 0.02] [--markdown OUT.md]
     trajassert convert RUN [--format otel] [--task-id ID] [-o OUT.json]
+    trajassert base-score --branch main -o BASE.json [--name trail-score] [--repo OWNER/NAME]
 
 `diff` exits 1 when the suite score dropped by more than the threshold (as a fraction:
 0.02 is two percentage points). The GitHub Action is built on it.
+
+`base-score` writes the score file from the newest `trail-score` artifact a run on the
+branch uploaded, reading the token from `GITHUB_TOKEN` or `GH_TOKEN`. It exits 1 when there
+is no usable one, so the caller can run the suite on the base branch instead.
 """
 
 import argparse
@@ -16,8 +21,11 @@ from typing import cast, get_args
 
 from pydantic import ValidationError
 
+from trajassert.adapters.github_artifacts import GitHubArtifacts, GitHubSettings
 from trajassert.adapters.loaders import Format, LoaderError, load
 from trajassert.adapters.report.markdown import render_markdown
+from trajassert.application.base_score import NoBaseScore, stored_base_score
+from trajassert.application.ports import ArtifactStoreError
 from trajassert.domain.score import ScoreFile, diff_scores
 
 
@@ -41,6 +49,13 @@ def _parser() -> argparse.ArgumentParser:
     convert.add_argument("--format", choices=get_args(Format.__value__))
     convert.add_argument("--task-id")
     convert.add_argument("-o", "--output", type=Path)
+    base = commands.add_parser(
+        "base-score", help="fetch the newest score file a branch's CI run stored"
+    )
+    base.add_argument("--branch", required=True, help="branch whose runs uploaded it")
+    base.add_argument("--name", default="trail-score", help="artifact name (default trail-score)")
+    base.add_argument("--repo", help="OWNER/NAME; defaults to GITHUB_REPOSITORY")
+    base.add_argument("-o", "--output", type=Path, required=True)
     return parser
 
 
@@ -73,11 +88,30 @@ def _convert(args: argparse.Namespace) -> int:
     return 0
 
 
+def _base_score(args: argparse.Namespace) -> int:
+    settings = GitHubSettings()
+    if args.repo:
+        settings = settings.model_copy(update={"repository": args.repo})
+    try:
+        found = stored_base_score(GitHubArtifacts(settings), name=args.name, branch=args.branch)
+    except NoBaseScore as reason:
+        sys.stderr.write(f"trajassert: {reason}\n")
+        return 1
+    args.output.write_text(found.score.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    created = found.artifact.created_at.isoformat()
+    commit = (found.score.commit or "unknown")[:12]
+    sys.stdout.write(f"base score from artifact {found.artifact.id} ({created}, {commit})\n")
+    return 0
+
+
+_COMMANDS = {"diff": _diff, "convert": _convert, "base-score": _base_score}
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
-        return _diff(args) if args.command == "diff" else _convert(args)
-    except (OSError, LoaderError, ValidationError) as error:
+        return _COMMANDS[args.command](args)
+    except (OSError, LoaderError, ValidationError, ArtifactStoreError) as error:
         sys.stderr.write(f"trajassert: {error}\n")
         return 2
 
