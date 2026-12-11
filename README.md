@@ -60,9 +60,9 @@ raw results are in [`bench/results.json`](bench/results.json), with the machine
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 3,149 lines of Python in 36 files | `scc src` |
-| Tests | 1,942 lines of Python in 18 files | `scc tests` |
-| Test suite | 218 tests, 99.6% line coverage, 8.44 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
+| Source | 3,328 lines of Python in 39 files | `scc src` |
+| Tests | 2,218 lines of Python in 19 files | `scc tests` |
+| Test suite | 240 tests, 99.7% line coverage, 12.29 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
 | Runtime dependencies | 3 (pydantic, pydantic-settings, pytest) | `[project.dependencies]` |
 | Docker image | 230 MB | `docker image inspect` of the demo image (`docker compose build`) |
 | Trajectories asserted per second, C1 JSON | p50 18,177/s, p95 12,606/s | parse + 7 checks, 30 runs of 500; p95 is the slow-tail rate |
@@ -165,6 +165,37 @@ flowchart LR
    to stay on one version. This repository's own workflow uses `./` to test the pull request's
    code.
 
+   Running the suite twice doubles CI time, which hurts when the suite is slow or calls paid
+   models. Store the score on the base branch instead, and the pull request reads it back:
+
+   ```yaml
+   on:
+     pull_request:
+     push:
+       branches: [main]
+   permissions:
+     actions: read          # to download the stored score
+     contents: read
+     pull-requests: write
+   # ...
+   - id: trail
+     uses: issamYahiaoui/agent-trajectory-evals@v0
+     with:
+       python: .venv/bin/python
+       pytest-args: tests/agent
+       base-from-artifact: "true"
+   - if: github.event_name == 'push'
+     uses: actions/upload-artifact@v4
+     with:
+       name: trail-score
+       path: ${{ steps.trail.outputs.score-file }}
+   ```
+
+   The Action takes the newest unexpired `trail-score` artifact from a run of this repository
+   on the base branch, and runs the base itself when there is none. The `base-source` output
+   says which happened. The same lookup works outside the Action:
+   `trajassert base-score --branch main -o base.json` (token from `GITHUB_TOKEN`).
+
 A judge, when you need one, sits behind a port and only extracts facts: `expect(run,
 judge=...).fact("gave_ticket", "Did the agent give a ticket number?")` asks a yes/no question
 and the pass or fail is decided in code. `FakeJudge` answers from rules in CI;
@@ -249,9 +280,10 @@ pass or fail with the same explanation pytest would print, the offending step hi
 - **Judges extract facts; scores are code** ([ADR 3](docs/adr/0003-judges-extract-facts-scores-are-code.md)).
   Judge failures point at a step like any other check, and CI never needs a key.
 - **Soft checks and a simple score** ([ADR 4](docs/adr/0004-soft-checks-and-the-score.md)).
-  The score is the share of checks passed, so check order never hides a regression. The Action
-  re-runs the base branch rather than storing scores, which doubles suite time; pass
-  `base-score-file` when that is too slow or too costly.
+  The score is the share of checks passed, so check order never hides a regression. By default the
+  Action re-runs the base branch, which needs nothing stored but doubles suite time;
+  `base-from-artifact` reads the score the base branch's last run stored instead, at the cost
+  of comparing with that run rather than the merge base.
 - **Events on GenAI semconv v0.1.0** ([ADR 5](docs/adr/0005-evaluation-events-on-genai-semconv.md)).
   Off by default; check messages, which can quote arguments and answers, are opt-in.
 - **Redaction at the recorder.** `--trail-redact` masks each run once, as the test's results
