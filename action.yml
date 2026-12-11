@@ -24,6 +24,12 @@ inputs:
   base-score-file:
     description: "Use this score file for the base instead of running the suite on the base branch."
     default: ""
+  base-from-artifact:
+    description: "Take the base score from the newest artifact a run on the base branch uploaded (see artifact-name), and run the suite on the base branch only when there is none. Needs actions: read."
+    default: "false"
+  artifact-name:
+    description: "Name of the artifact that holds a score file, for base-from-artifact."
+    default: "trail-score"
   comment:
     description: "Post or update one comment with the diff on the pull request."
     default: "true"
@@ -41,6 +47,12 @@ outputs:
   base-score:
     description: "Suite score on the base branch, empty when there was none."
     value: ${{ steps.diff.outputs.base-score }}
+  base-source:
+    description: "Where the base score came from: file, artifact, run, or none."
+    value: ${{ steps.base.outputs.source }}
+  score-file:
+    description: "Path of the head branch's score file; upload it as an artifact on the base branch for base-from-artifact."
+    value: ${{ steps.head.outputs.score-file }}
   report:
     description: "Path of the HTML report for the head branch."
     value: ${{ steps.head.outputs.report }}
@@ -65,9 +77,10 @@ runs:
           --trail-score="$RUNNER_TEMP/trail/head.json" --trail-html="$RUNNER_TEMP/trail/report.html"
         echo "exit=$?" >> "$GITHUB_OUTPUT"
         echo "report=$RUNNER_TEMP/trail/report.html" >> "$GITHUB_OUTPUT"
+        echo "score-file=$RUNNER_TEMP/trail/head.json" >> "$GITHUB_OUTPUT"
 
     - id: base
-      name: Run the suite on the base branch
+      name: Get the base score
       shell: bash
       env:
         PYTHON: ${{ inputs.python }}
@@ -75,15 +88,29 @@ runs:
         WORKDIR: ${{ inputs.working-directory }}
         BASE_REF: ${{ inputs.base-ref || github.base_ref }}
         BASE_SCORE: ${{ inputs.base-score-file }}
+        FROM_ARTIFACT: ${{ inputs.base-from-artifact }}
+        ARTIFACT_NAME: ${{ inputs.artifact-name }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
       run: |
         if [ -n "$BASE_SCORE" ]; then
           cp "$BASE_SCORE" "$RUNNER_TEMP/trail/base.json"
+          echo "source=file" >> "$GITHUB_OUTPUT"
           exit 0
         fi
         if [ -z "$BASE_REF" ]; then
           echo "::notice::No base branch to compare with; reporting the head score only."
+          echo "source=none" >> "$GITHUB_OUTPUT"
           exit 0
         fi
+        if [ "$FROM_ARTIFACT" = "true" ]; then
+          if "$PYTHON" -m trajassert.cli base-score --branch "$BASE_REF" --name "$ARTIFACT_NAME" \
+              -o "$RUNNER_TEMP/trail/base.json"; then
+            echo "source=artifact" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "::notice::No stored base score; running the suite on $BASE_REF instead."
+        fi
+        echo "source=run" >> "$GITHUB_OUTPUT"
         git fetch --no-tags --depth=1 origin "$BASE_REF"
         git worktree add --detach "$RUNNER_TEMP/trail/base-tree" FETCH_HEAD
         TRAIL_COMMIT=$(git rev-parse FETCH_HEAD)
