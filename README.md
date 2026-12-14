@@ -60,9 +60,9 @@ raw results are in [`bench/results.json`](bench/results.json), with the machine
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 3,328 lines of Python in 39 files | `scc src` |
-| Tests | 2,218 lines of Python in 19 files | `scc tests` |
-| Test suite | 240 tests, 99.7% line coverage, 12.29 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
+| Source | 3,563 lines of Python in 42 files | `scc src` |
+| Tests | 2,383 lines of Python in 21 files | `scc tests` |
+| Test suite | 259 tests, 99.6% line coverage, 12.68 s | `make stats`: coverage.py and pytest JUnit XML, wall clock |
 | Runtime dependencies | 3 (pydantic, pydantic-settings, pytest) | `[project.dependencies]` |
 | Docker image | 230 MB | `docker image inspect` of the demo image (`docker compose build`) |
 | Trajectories asserted per second, C1 JSON | p50 18,177/s, p95 12,606/s | parse + 7 checks, 30 runs of 500; p95 is the slow-tail rate |
@@ -94,6 +94,7 @@ flowchart LR
   P --> U[JUnit properties]
   P --> E[gen_ai.evaluation.result<br>events over OTLP]
   S --> A[GitHub Action:<br>base vs head diff,<br>one PR comment,<br>threshold]
+  S --> R[trajassert report:<br>base and head runs<br>side by side]
 ```
 
 1. A **loader** reads what the agent run recorded and returns a `Trajectory`: the ordered tool
@@ -148,6 +149,20 @@ flowchart LR
    ```bash
    pytest --trail-redact='sk-[A-Za-z0-9]+' --trail-redact='\b\d{16}\b' --trail-html=report.html
    ```
+
+   To review a regression, compare the base run with the head run step by step. Run both
+   sessions with `--trail-trajectories`, which keeps each run's (redacted) steps in the score
+   file, then render the tests that changed side by side:
+
+   ```bash
+   pytest --trail-score=head.json --trail-trajectories     # and base.json on the base branch
+   trajassert report base.json head.json -o compare.html   # --all for every test
+   ```
+
+   Steps line up by tool or model name, so a call added or dropped early in the run is one
+   row, not a shift of every step after it. Each row says `same`, `changed`, `added` or
+   `removed`, and the step a failed check points at is highlighted on its side. Without
+   kept steps the page still lists each run's checks, base and head.
 4. The **GitHub Action** ([`action.yml`](action.yml)) runs the suite on the pull request and on
    its base branch, posts or updates one comment with the change per test, and fails when the
    score drops by more than your threshold. This repository runs it on
@@ -289,6 +304,11 @@ pass or fail with the same explanation pytest would print, the offending step hi
 - **Redaction at the recorder.** `--trail-redact` masks each run once, as the test's results
   are recorded, so every output (and an xdist worker's hand-off) only ever sees the masked
   copy. Checks still run on the real values, so redaction never changes a pass or a fail.
+- **Steps in the score file are opt-in.** A score file with every step of every run can be
+  large and is uploaded as an artifact, so `--trail-trajectories` adds them only when you
+  want the side-by-side page. The page aligns steps with a longest-matching-block diff on
+  type and name, rather than by index, so one inserted call does not mark the rest of the
+  run as changed.
 
 ## Comparison
 
@@ -298,7 +318,7 @@ pass or fail with the same explanation pytest would print, the offending step hi
 | Input | C1, OTel spans, four SDKs' run results | OpenAI-style message lists, LangGraph threads | OTLP traces (live or recorded) | Your task function's output and its spans |
 | How you check | Named assertions with the offending step | Trajectory match modes, LLM-as-judge | Eval sets and metrics (`tool_trajectory_avg_score`, ...) | Evaluators, including `HasMatchingSpan` and `LLMJudge` |
 | Judge | Optional, extracts facts; score in code | LLM-as-judge returns the score | LLM judges available | `LLMJudge` grades against a rubric |
-| Results | pytest outcome, score file, HTML, JUnit, `gen_ai.evaluation.result` | Evaluator results, LangSmith integration | OTel eval events, web UI, REST API | Reports, Logfire/OTel traces |
+| Results | pytest outcome, score file, HTML (one run, or base and head side by side), JUnit, `gen_ai.evaluation.result` | Evaluator results, LangSmith integration | OTel eval events, web UI, REST API | Reports, Logfire/OTel traces |
 | PR score diff | GitHub Action with one comment and a threshold | No | No (CLI for CI) | No |
 
 Pick **LangChain's agentevals** if your agent is LangGraph and you want match modes or graph
