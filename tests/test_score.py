@@ -93,3 +93,8 @@ def test_markdown_variants() -> None:
         _file(_test("a", True, False)), _file(_test("a", False, True)), threshold=1
     )
     assert "| = `a` | 50.0% | 50.0% | `r: c0` |" in render_markdown(reordered)
+
+
+def test_a_run_without_kept_steps_has_no_trajectory_key() -> None:
+    run = RunRecord(run_id="r", task_id="t", harness="h", model="m", steps=0, cost_usd=0)
+    assert "trajectory" not in run.model_dump_json()

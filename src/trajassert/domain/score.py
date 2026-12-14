@@ -11,6 +11,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from trajassert.domain.trajectory import Trajectory
+
 type Outcome = Literal["passed", "failed", "skipped", "error"]
 
 
@@ -33,6 +35,9 @@ class RunRecord(_Model):
     steps: int = Field(ge=0)
     cost_usd: float = Field(ge=0)
     checks: list[CheckRecord] = Field(default_factory=list[CheckRecord])
+    # Kept only with `pytest --trail-trajectories`; left out of the JSON otherwise, so score
+    # files without it read the same in older versions.
+    trajectory: Trajectory | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class TestRecord(_Model):

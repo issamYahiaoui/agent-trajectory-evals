@@ -10,7 +10,8 @@ worker hands back, and the controller's recorder `merge`s every worker's dump, s
 file and the HTML report cover the whole session.
 
 With a `Redactor` (`pytest --trail-redact`), every chain is masked as it is recorded, so the
-score file, the HTML report, the events and a worker's dump never hold the unmasked text.
+score file (and the trajectories it keeps with `--trail-trajectories`), the HTML report, the
+events and a worker's dump never hold the unmasked text.
 """
 
 from collections.abc import Sequence
@@ -126,17 +127,22 @@ def redact_chain(chain: TrajectoryAssertions, redactor: Redactor) -> TrajectoryA
 
 
 def _test_record(
-    nodeid: str, outcome: Outcome, duration_s: float, chains: list[TrajectoryAssertions]
+    nodeid: str,
+    outcome: Outcome,
+    duration_s: float,
+    chains: list[TrajectoryAssertions],
+    *,
+    keep_trajectories: bool,
 ) -> TestRecord:
     return TestRecord(
         nodeid=nodeid,
         outcome=outcome,
         duration_s=max(duration_s, 0),
-        runs=[_run_record(chain) for chain in chains],
+        runs=[_run_record(chain, keep_trajectory=keep_trajectories) for chain in chains],
     )
 
 
-def _run_record(chain: TrajectoryAssertions) -> RunRecord:
+def _run_record(chain: TrajectoryAssertions, *, keep_trajectory: bool) -> RunRecord:
     run = chain.trajectory
     return RunRecord(
         run_id=run.run_id,
@@ -151,6 +157,7 @@ def _run_record(chain: TrajectoryAssertions) -> RunRecord:
             )
             for r in chain.results
         ],
+        trajectory=run if keep_trajectory else None,
     )
 
 
@@ -222,10 +229,15 @@ def _from_wire(test: _WireTest) -> FinishedTest:
 
 @dataclass(slots=True)
 class SuiteRecorder:
-    """Every finished test of the session, with the trajectories for the HTML report."""
+    """Every finished test of the session, with the trajectories for the HTML report.
+
+    With `keep_trajectories`, the score file carries each run's (masked) trajectory too, so
+    `trajassert report` can line up a base run and a head run step by step.
+    """
 
     commit: str | None = None
     redactor: Redactor = field(default_factory=Redactor)
+    keep_trajectories: bool = False
     finished: list[FinishedTest] = field(default_factory=list[FinishedTest])
 
     def add(
@@ -233,7 +245,9 @@ class SuiteRecorder:
     ) -> TestRecord:
         """Record a finished test; `order` is its collection index, which sorts the reports."""
         chains = recorder.redacted(self.redactor)
-        record = _test_record(recorder.nodeid, outcome, duration_s, chains)
+        record = _test_record(
+            recorder.nodeid, outcome, duration_s, chains, keep_trajectories=self.keep_trajectories
+        )
         self.finished.append(FinishedTest(record, chains, order))
         return record
 

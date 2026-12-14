@@ -244,3 +244,23 @@ def test_suite_recorder_dump_and_merge_round_trip(suite: pytest.Pytester) -> Non
     restored = controller.finished[1].chains[0]
     assert restored.results == late.chains[0].results
     assert restored.trajectory == late.chains[0].trajectory
+
+
+def test_trajectories_kept_only_on_request(suite: pytest.Pytester) -> None:
+    suite.runpytest("--trail-score=plain.json")
+    plain = ScoreFile.model_validate_json((suite.path / "plain.json").read_text())
+    assert all(run.trajectory is None for test in plain.tests for run in test.runs)
+
+    suite.runpytest("--trail-score=kept.json", "--trail-trajectories")
+    kept = ScoreFile.model_validate_json((suite.path / "kept.json").read_text())
+    runs = [run for test in kept.tests for run in test.runs]
+    assert runs
+    assert all(run.trajectory is not None for run in runs)
+    first = runs[0].trajectory
+    assert first is not None
+    assert [s.name for s in first.steps][1:4] == [
+        "lookup_order",
+        "check_refund_policy",
+        "issue_refund",
+    ]
+    assert kept.counts == plain.counts

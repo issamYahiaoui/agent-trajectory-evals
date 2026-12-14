@@ -145,3 +145,12 @@ def test_invalid_pattern_is_a_usage_error(leaky: pytest.Pytester) -> None:
     result = leaky.runpytest("--trail-redact=(")
     assert result.ret == pytest.ExitCode.USAGE_ERROR
     assert "--trail-redact: invalid redaction pattern '('" in result.stderr.str()
+
+
+def test_kept_trajectories_are_redacted(leaky: pytest.Pytester) -> None:
+    leaky.runpytest(f"--trail-redact={SECRET}", "--trail-score=score.json", "--trail-trajectories")
+    text = (leaky.path / "score.json").read_text()
+    assert "A-1042" not in text
+    trajectory = ScoreFile.model_validate_json(text).tests[0].runs[0].trajectory
+    assert trajectory is not None
+    assert trajectory.steps[1].arguments["order_id"] == MASK
