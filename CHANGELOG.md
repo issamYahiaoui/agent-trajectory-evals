@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.9.0...v0.10.0) (2026-12-14)
+
+### Features
+
+* **cli:** add trajassert report for a side-by-side view of base and head runs ([ba7b23d](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/ba7b23ddac8580b46858847b16f4889b933817cc))
+* **plugin:** keep each run's steps in the score file with --trail-trajectories ([f48453c](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/f48453cb770d33aba44893c280818e56525a2294))
+
 ## [0.9.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.8.0...v0.9.0) (2026-12-11)
 
 ### Features
