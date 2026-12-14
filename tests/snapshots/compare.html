@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trail comparison</title><style>
+:root{--page:#0a0a0a;--fill:#141414;--fill-2:#212121;--line:#2e2e2e;--line-strong:#757575;
+--ink:#f5f5f5;--ink-secondary:#bdbdbd;--ink-meta:#9a9a9a;--on-ink:#0a0a0a;color-scheme:dark;
+--sans:"DM Sans",system-ui,sans-serif;--display:"Outfit",system-ui,sans-serif;
+--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+[data-theme="light"],:root:has(#theme-switch:checked){--page:#fff;--fill:#f7f7f7;--fill-2:#eee;--line:#e0e0e0;
+--line-strong:#858585;--ink:#111;--ink-secondary:#454545;--ink-meta:#666;--on-ink:#fff;
+color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);
+font:400 14px/1.55 var(--sans)}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;max-width:1200px;
+margin:0 auto;padding:16px clamp(16px,3vw,40px);border-bottom:1px solid var(--line)}
+.bar .brand{margin-right:auto;font:600 20px/1.2 var(--display);text-decoration:none}
+.bar nav{display:flex;gap:16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#theme-switch:focus-visible+.theme{outline:2px solid var(--ink);outline-offset:2px}
+.bar .theme{display:inline-flex;align-items:center;justify-content:center;width:44px;
+height:44px;margin-right:-12px;border-radius:32px;color:var(--ink);cursor:pointer;
+--face:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4'/%3E%3C/svg%3E")}
+#theme-switch:checked+.theme{--face:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z'/%3E%3C/svg%3E")}
+.bar .theme::before{content:"";width:20px;height:20px;background:currentColor;
+-webkit-mask:var(--face) center/contain no-repeat;mask:var(--face) center/contain no-repeat}
+.bar .theme:hover{background:var(--fill-2)}
+main{max-width:1200px;margin:0 auto;padding:40px clamp(16px,3vw,40px) 60px}
+h1,h2,h3{font-family:var(--display);font-weight:500;letter-spacing:-0.01em}
+h1{font-size:28px;line-height:1.2;margin:0 0 4px;text-wrap:balance}
+h2{font-size:15px;margin:0;font-weight:500}
+h3{font-size:16px;margin:24px 0 8px}p{margin:8px 0}
+.muted{color:var(--ink-secondary)}
+.stats{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0 24px}
+.stat{background:var(--fill);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+.stat b{display:block;font:500 22px/1.3 var(--display)}
+details{border:1px solid var(--line);border-radius:16px;margin:0 0 12px;background:var(--fill)}
+summary{cursor:pointer;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;
+align-items:baseline}
+.body{padding:0 16px 16px}.scroll{overflow-x:auto}
+.state{display:inline-flex;align-items:center;gap:8px;font-weight:500}
+.state::before{content:"";flex:none;width:10px;height:10px;border:2px solid var(--ink);
+border-radius:50%}
+.state.ok::before{background:var(--ink)}
+.state.fail::before{border-radius:0;transform:rotate(45deg)}
+table{border-collapse:collapse;width:100%;font-size:13px;background:var(--page)}
+th,td{border-bottom:1px solid var(--line);padding:12px 16px;text-align:left;vertical-align:top}
+th{color:var(--ink-meta);font-weight:500}
+td code{white-space:pre-wrap;word-break:break-word}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+summary h2{min-width:0;overflow-wrap:anywhere}
+tr.offending{background:var(--fill-2)}tr.offending td:first-child{box-shadow:inset 3px 0 var(--ink)}
+tr.related td:first-child{box-shadow:inset 3px 0 var(--line-strong)}
+.tag{display:inline-block;margin-left:8px;padding:0 8px;border:1px solid var(--line-strong);
+border-radius:60px;font:500 11px/18px var(--sans);white-space:nowrap}
+tr.offending .tag{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+ul.checks{list-style:none;padding:0;margin:0}ul.checks li{padding:4px 0}
+code{font-family:var(--mono);font-size:12px}
+
+table.side{table-layout:fixed;min-width:720px}
+table.side col.idx{width:48px}table.side col.kind{width:104px}
+table.side td.split{border-left:1px solid var(--line)}
+.step-name{display:block;margin-bottom:4px}
+.step-meta{display:block;color:var(--ink-secondary)}
+td.offending{background:var(--fill-2);box-shadow:inset 3px 0 var(--ink)}
+tr.same td{color:var(--ink-meta)}
+.kind{font-weight:500}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));
+gap:8px 24px;margin:0 0 16px}
+.cols h4{margin:0 0 4px;font:500 13px/1.4 var(--sans);color:var(--ink-meta)}
+</style></head><body><header class="bar"><span class="brand">Trail comparison</span><input type="checkbox" id="theme-switch" class="sr"><label for="theme-switch" class="theme" title="Light theme"><span class="sr">Light theme</span></label></header><main><h1>Base and head, step by step</h1><p class="muted">base <code>111111111111</code> · head <code>222222222222</code></p><div class="stats"><div class="stat"><span class="muted">Base score</span><b>100.0%</b></div><div class="stat"><span class="muted">Head score</span><b>66.7%</b></div><div class="stat"><span class="muted">Change</span><b>-33.3 pts</b></div><div class="stat"><span class="muted">Tests shown</span><b>1</b></div></div><details open><summary><span class="state fail">worse</span><h2><code>test_agent.py::test_refund_flow</code></h2><span class="muted">100.0% → 50.0%</span></summary><div class="body"><h3>Run <code>run-0001</code> → <code>run-0002</code></h3><div class="cols"><div><h4>base</h4><ul class="checks"><li><span class="state ok">pass</span> <code>called_in_order([&#x27;lookup_order&#x27;, &#x27;check_refund_policy&#x27;, &#x27;issue_refund&#x27;])</code></li><li><span class="state ok">pass</span> <code>called(&#x27;lookup_order&#x27;)</code></li></ul></div><div><h4>head</h4><ul class="checks"><li><span class="state fail">fail</span> <code>called_in_order([&#x27;lookup_order&#x27;, &#x27;check_refund_policy&#x27;, &#x27;issue_refund&#x27;])</code> (step 2)</li><li><span class="state ok">pass</span> <code>called(&#x27;lookup_order&#x27;)</code></li></ul></div></div><div class="scroll"><table class="side"><colgroup><col class="idx"><col><col class="kind"><col class="idx"><col></colgroup><thead><tr><th class="num">#</th><th>base</th><th>row</th><th class="num">#</th><th>head</th></tr></thead><tbody><tr class="same"><td class="num">0</td><td class="split"><code class="step-name">example-model</code></td><td class="split kind">same</td><td class="split num">0</td><td class="split"><code class="step-name">example-model</code></td></tr><tr class="same"><td class="num">1</td><td class="split"><code class="step-name">lookup_order</code><code class="step-meta">{&quot;order_id&quot;: &quot;A-1042&quot;}</code><code class="step-meta">→ {&quot;status&quot;: &quot;delivered&quot;, &quot;total&quot;: 59.0}</code></td><td class="split kind">same</td><td class="split num">1</td><td class="split"><code class="step-name">lookup_order</code><code class="step-meta">{&quot;order_id&quot;: &quot;A-1042&quot;}</code><code class="step-meta">→ {&quot;status&quot;: &quot;delivered&quot;, &quot;total&quot;: 59.0}</code></td></tr><tr class="added"><td class="num"></td><td class="split"></td><td class="split kind">added</td><td class="split num">2</td><td class="split offending"><code class="step-name">issue_refund</code><code class="step-meta">{&quot;order_id&quot;: &quot;A-1042&quot;, &quot;amount&quot;: 590.0}</code><code class="step-meta">→ {&quot;refund_id&quot;: &quot;R-78&quot;}</code></td></tr><tr class="same"><td class="num">2</td><td class="split"><code class="step-name">check_refund_policy</code><code class="step-meta">{&quot;order_id&quot;: &quot;A-1042&quot;, &quot;reason&quot;: &quot;damaged&quot;}</code><code class="step-meta">→ eligible</code></td><td class="split kind">same</td><td class="split num">3</td><td class="split"><code class="step-name">check_refund_policy</code><code class="step-meta">{&quot;order_id&quot;: &quot;A-1042&quot;, &quot;reason&quot;: &quot;damaged&quot;}</code><code class="step-meta">→ eligible</code></td></tr><tr class="removed"><td class="num">3</td><td class="split"><code class="step-name">issue_refund</code><code class="step-meta">{&quot;order_id&quot;: &quot;A-1042&quot;, &quot;amount&quot;: 59.0}</code><code class="step-meta">→ {&quot;refund_id&quot;: &quot;R-77&quot;}</code></td><td class="split kind">removed</td><td class="split num"></td><td class="split"></td></tr><tr class="same"><td class="num">4</td><td class="split"><code class="step-name">example-model</code></td><td class="split kind">same</td><td class="split num">4</td><td class="split"><code class="step-name">example-model</code></td></tr></tbody></table></div></div></details></main></body></html>

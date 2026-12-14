@@ -1,11 +1,16 @@
 """Command line: compare two score files, or convert a run into C1 JSON.
 
     trajassert diff BASE.json HEAD.json [--threshold 0.02] [--markdown OUT.md]
+    trajassert report BASE.json HEAD.json -o OUT.html [--all]
     trajassert convert RUN [--format otel] [--task-id ID] [-o OUT.json]
     trajassert base-score --branch main -o BASE.json [--name trail-score] [--repo OWNER/NAME]
 
 `diff` exits 1 when the suite score dropped by more than the threshold (as a fraction:
 0.02 is two percentage points). The GitHub Action is built on it.
+
+`report` writes one HTML page with the base and head runs of each changed test side by
+side, step by step. The steps are there when both sessions ran with
+`pytest --trail-trajectories`; otherwise the page shows the checks only.
 
 `base-score` writes the score file from the newest `trail-score` artifact a run on the
 branch uploaded, reading the token from `GITHUB_TOKEN` or `GH_TOKEN`. It exits 1 when there
@@ -23,6 +28,7 @@ from pydantic import ValidationError
 
 from trajassert.adapters.github_artifacts import GitHubArtifacts, GitHubSettings
 from trajassert.adapters.loaders import Format, LoaderError, load
+from trajassert.adapters.report.compare import render_comparison
 from trajassert.adapters.report.markdown import render_markdown
 from trajassert.application.base_score import NoBaseScore, stored_base_score
 from trajassert.application.ports import ArtifactStoreError
@@ -43,6 +49,15 @@ def _parser() -> argparse.ArgumentParser:
         "--missing-base-ok",
         action="store_true",
         help="treat a missing base file as no base score instead of an error",
+    )
+    report = commands.add_parser(
+        "report", help="show the base and head runs of changed tests side by side (HTML)"
+    )
+    report.add_argument("base", type=Path)
+    report.add_argument("head", type=Path)
+    report.add_argument("-o", "--output", type=Path, required=True, help="HTML file to write")
+    report.add_argument(
+        "--all", action="store_true", help="show every test, not only those that changed"
     )
     convert = commands.add_parser("convert", help="convert a recorded run to C1 JSON")
     convert.add_argument("source", type=Path)
@@ -76,6 +91,15 @@ def _diff(args: argparse.Namespace) -> int:
     return 1 if result.failed else 0
 
 
+def _report(args: argparse.Namespace) -> int:
+    result = diff_scores(_read_score(args.base), _read_score(args.head))
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(render_comparison(result, every_test=args.all), encoding="utf-8")
+    shown = "every test" if args.all else f"{len(result.changed)} changed test(s)"
+    sys.stdout.write(f"comparison of {shown} written to {args.output}\n")
+    return 0
+
+
 def _convert(args: argparse.Namespace) -> int:
     trajectory = load(args.source, format=cast(Format | None, args.format))
     if args.task_id:
@@ -104,7 +128,7 @@ def _base_score(args: argparse.Namespace) -> int:
     return 0
 
 
-_COMMANDS = {"diff": _diff, "convert": _convert, "base-score": _base_score}
+_COMMANDS = {"diff": _diff, "report": _report, "convert": _convert, "base-score": _base_score}
 
 
 def main(argv: Sequence[str] | None = None) -> int:

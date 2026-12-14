@@ -14,10 +14,10 @@ Registered through the `pytest11` entry point, so installing `trajassert` is eno
         agent_run.many("runs/refund-*.json", min_pass_rate=0.8).called("lookup_order")
 
 Every check in a test runs (soft assertions), the test fails at the end listing each failed
-check, and the session writes what was asked for: `--trail-score`, `--trail-html`,
-`--trail-otel`. `--trail-redact=REGEX` (repeatable) masks matches in all of them, and in the
-failure message, before anything is written. pytest's own `--junitxml` gets the check counts
-as test properties.
+check, and the session writes what was asked for: `--trail-score` (with each run's steps
+under `--trail-trajectories`), `--trail-html`, `--trail-otel`. `--trail-redact=REGEX`
+(repeatable) masks matches in all of them, and in the failure message, before anything is
+written. pytest's own `--junitxml` gets the check counts as test properties.
 
 Under pytest-xdist the workers write nothing: each hands its results to the controller,
 which merges them in collection order and writes one score file, report and set of events.
@@ -106,6 +106,11 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     group.addoption("--trail-score", metavar="PATH", help="write the JSON score file here")
     group.addoption("--trail-html", metavar="PATH", help="write the HTML report here")
     group.addoption(
+        "--trail-trajectories",
+        action="store_true",
+        help="keep each run's steps in the score file, for `trajassert report BASE HEAD`",
+    )
+    group.addoption(
         "--trail-otel",
         action="store_true",
         help="emit gen_ai.evaluation.result events over OTLP (needs trajassert[otel])",
@@ -157,7 +162,11 @@ def pytest_configure(config: pytest.Config) -> None:
         redactor = Redactor.compile(config.getoption("--trail-redact") or [])
     except InvalidRedactionPatternError as error:
         raise pytest.UsageError(f"--trail-redact: {error}") from error
-    config.stash[_SUITE] = SuiteRecorder(commit=_commit(config), redactor=redactor)
+    config.stash[_SUITE] = SuiteRecorder(
+        commit=_commit(config),
+        redactor=redactor,
+        keep_trajectories=bool(config.getoption("--trail-trajectories")),
+    )
 
 
 def _worker_output(config: pytest.Config) -> dict[str, Any] | None:
