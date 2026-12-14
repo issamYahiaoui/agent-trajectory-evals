@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from trajassert.adapters.report import html
+from trajassert.adapters.report import compare, page
 
 ROOT = Path(__file__).resolve().parent.parent
 STYLED = [
@@ -53,5 +53,6 @@ def test_no_hue_in_web_styles(path: str) -> None:
     assert hued_colours((ROOT / path).read_text(encoding="utf-8")) == []
 
 
-def test_no_hue_in_the_html_report() -> None:
-    assert hued_colours(html._CSS) == []  # pyright: ignore[reportPrivateUsage]
+def test_no_hue_in_the_html_reports() -> None:
+    assert hued_colours(page.CSS) == []
+    assert hued_colours(compare._EXTRA_CSS) == []  # pyright: ignore[reportPrivateUsage]
