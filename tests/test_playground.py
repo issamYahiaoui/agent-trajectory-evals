@@ -154,3 +154,19 @@ def test_an_empty_order_is_a_readable_error() -> None:
     result = evaluate(REFUND, "called_in_order([])")
     assert result.error is not None
     assert result.error.startswith("Assertions: line 1: called_in_order(): expected a list")
+
+
+def test_token_and_latency_budgets_run_in_the_playground() -> None:
+    result = evaluate(REFUND, "tokens_under(input=5000, output=500)\nstep_duration_under(50)")
+    budget, latency = result.checks
+    assert budget.passed
+    assert not latency.passed
+    assert latency.line == 2
+    assert latency.offending_step == latency.related_steps[0]
+
+
+def test_a_budget_without_a_limit_is_a_readable_error() -> None:
+    result = evaluate(REFUND, "tokens_under()")
+    assert result.error == (
+        "Assertions: line 1: tokens_under(): set a token limit: input=..., output=... or both"
+    )

@@ -67,8 +67,10 @@ def test_every_fluent_check_is_available() -> None:
         .tool_args("lookup_order", where={"order_id": "A-1042"})
         .final_answer(contains=[])
         .cost_under(10)
+        .tokens_under(input=10_000, output=10_000)
+        .step_duration_under(60_000, tool="lookup_order")
     )
-    assert len(group.chains[0].results) == 8
+    assert len(group.chains[0].results) == 10
     assert group.pass_rate.met
 
 

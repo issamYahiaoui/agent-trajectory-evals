@@ -34,6 +34,8 @@ ASSERTIONS: tuple[str, ...] = (
     "tool_args",
     "final_answer",
     "cost_under",
+    "tokens_under",
+    "step_duration_under",
 )
 
 

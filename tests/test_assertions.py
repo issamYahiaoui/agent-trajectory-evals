@@ -304,6 +304,79 @@ def test_cost_under_fails_with_both_amounts(refund_run: Trajectory) -> None:
     assert "cost under $0.0040, but it cost $0.0041" in str(error)
 
 
+# tokens_under -------------------------------------------------------------------------------
+
+
+def test_tokens_under_passes(refund_run: Trajectory) -> None:
+    chain = expect(refund_run).tokens_under(input=2000, output=300).tokens_under(output=213)
+    assert chain.results[0].message == (
+        "the run used 1830 input token(s), under 2000 and 212 output token(s), under 300"
+    )
+
+
+def test_tokens_under_fails_naming_the_total(refund_run: Trajectory) -> None:
+    error = _failure(lambda: expect(refund_run).tokens_under(input=1500))
+    assert "tokens_under(input=1500) failed for run 'run-0001'" in str(error)
+    assert "expected under 1500 input token(s), but the run used 1830" in str(error)
+
+
+def test_tokens_under_reports_each_limit_broken(refund_run: Trajectory) -> None:
+    error = _failure(lambda: expect(refund_run).tokens_under(input=1830, output=100))
+    assert "under 1830 input token(s), but the run used 1830" in str(error)
+    assert "under 100 output token(s), but the run used 212" in str(error)
+
+
+def test_tokens_under_needs_a_limit(refund_run: Trajectory) -> None:
+    with pytest.raises(ValueError, match="set a token limit"):
+        expect(refund_run).tokens_under()
+    with pytest.raises(ValueError, match="zero or more"):
+        expect(refund_run).tokens_under(output=-1)
+
+
+# step_duration_under ------------------------------------------------------------------------
+
+
+def test_step_duration_under_passes(refund_run: Trajectory) -> None:
+    chain = (
+        expect(refund_run).step_duration_under(500).step_duration_under(100, tool="issue_refund")
+    )
+    assert chain.results[0].message == "every step took under 500 ms (longest 420 ms)"
+
+
+def test_step_duration_under_fails_naming_the_slowest_step(refund_run: Trajectory) -> None:
+    error = _failure(lambda: expect(refund_run).step_duration_under(50))
+    assert error.result.offending_step == 0
+    assert error.result.related_steps == (0, 3, 4)
+    assert "but step 0 (example-model) took 420 ms (2 more step(s) over the limit)" in str(error)
+    assert "model example-model" in _marked_line(str(error))
+
+
+def test_step_duration_under_scopes_to_one_tool(refund_run: Trajectory) -> None:
+    expect(refund_run).step_duration_under(40, tool="lookup_order")
+    error = _failure(lambda: expect(refund_run).step_duration_under(30, tool="issue_refund"))
+    assert error.result.offending_step == 3
+    assert "expected every 'issue_refund' call to take under 30 ms" in str(error)
+    assert "issue_refund(order_id='A-1042'" in _marked_line(str(error))
+
+
+def test_step_duration_under_picks_the_slowest_of_several_calls(refund_run: Trajectory) -> None:
+    slower = _with_extra_call(refund_run, "lookup_order", {"order_id": "B-7"}, duration_ms=95)
+    error = _failure(lambda: expect(slower).step_duration_under(30, tool="lookup_order"))
+    assert error.result.offending_step == 5
+    assert error.result.related_steps == (1, 5)
+    assert "(1 more 'lookup_order' call(s) over the limit)" in str(error)
+
+
+def test_step_duration_under_fails_for_a_tool_never_called(refund_run: Trajectory) -> None:
+    error = _failure(lambda: expect(refund_run).step_duration_under(100, tool="escalate"))
+    assert "expected 'escalate' calls under 100 ms, but it was never called" in str(error)
+
+
+def test_step_duration_under_rejects_a_non_positive_limit(refund_run: Trajectory) -> None:
+    with pytest.raises(ValueError, match="more than 0 ms"):
+        expect(refund_run).step_duration_under(0)
+
+
 # chaining -----------------------------------------------------------------------------------
 
 
@@ -327,10 +400,18 @@ def test_failure_is_an_assertion_error(refund_run: Trajectory) -> None:
         expect(refund_run).never_called("lookup_order")
 
 
-def _with_extra_call(trajectory: Trajectory, tool: str, arguments: dict[str, Any]) -> Trajectory:
+def _with_extra_call(
+    trajectory: Trajectory, tool: str, arguments: dict[str, Any], *, duration_ms: float = 0
+) -> Trajectory:
     data = trajectory.model_dump()
     data["steps"].append(
-        {"index": len(data["steps"]), "type": "tool_call", "name": tool, "arguments": arguments}
+        {
+            "index": len(data["steps"]),
+            "type": "tool_call",
+            "name": tool,
+            "arguments": arguments,
+            "duration_ms": duration_ms,
+        }
     )
     return Trajectory.model_validate(data)
 

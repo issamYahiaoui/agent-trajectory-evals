@@ -71,6 +71,14 @@ class RepeatedRuns:
         """Each run cost less than `usd` dollars."""
         return self._each(lambda run: run.cost_under(usd))
 
+    def tokens_under(self, *, input: int | None = None, output: int | None = None) -> Self:
+        """Each run used fewer than `input` input tokens and `output` output tokens."""
+        return self._each(lambda run: run.tokens_under(input=input, output=output))
+
+    def step_duration_under(self, ms: float, *, tool: str | None = None) -> Self:
+        """In each run, every step (every call to `tool`) took less than `ms` milliseconds."""
+        return self._each(lambda run: run.step_duration_under(ms, tool=tool))
+
     def fact(self, key: str, question: str, *, expected: bool = True) -> Self:
         """The judge answers `question` with `expected` for each run."""
         return self._each(lambda run: run.fact(key, question, expected=expected))
