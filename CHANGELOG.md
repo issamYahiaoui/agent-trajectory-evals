@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.11.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.10.0...v0.11.0) (2026-12-15)
+
+### Features
+
+* **assertions:** add tokens_under and step_duration_under ([ad55b22](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/ad55b22629ccf6df10e4eb26f7220b84f4f01acc))
+
 ## [0.10.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.9.0...v0.10.0) (2026-12-14)
 
 ### Features
