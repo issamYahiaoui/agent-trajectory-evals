@@ -287,6 +287,66 @@ def cost_under(trajectory: Trajectory, usd: float) -> CheckResult:
     return _fail(name, f"expected the run to cost under ${usd:.4f}, but it cost ${cost:.4f}")
 
 
+def tokens_under(
+    trajectory: Trajectory, *, input: int | None = None, output: int | None = None
+) -> CheckResult:
+    """The run used strictly fewer than `input` input tokens and `output` output tokens.
+
+    Either limit may be left out, but not both. Tokens are recorded per run, not per step, so
+    a failure names the totals rather than a step.
+    """
+    limits = {"input": input, "output": output}
+    given = {kind: limit for kind, limit in limits.items() if limit is not None}
+    if not given:
+        raise ValueError("set a token limit: input=..., output=... or both")
+    if any(limit < 0 for limit in given.values()):
+        raise ValueError("token limits must be zero or more")
+    name = "tokens_under(" + ", ".join(f"{kind}={limit}" for kind, limit in given.items()) + ")"
+    used = {"input": trajectory.usage.input_tokens, "output": trajectory.usage.output_tokens}
+    over = [kind for kind, limit in given.items() if used[kind] >= limit]
+    if not over:
+        spent = " and ".join(
+            f"{used[kind]} {kind} token(s), under {limit}" for kind, limit in given.items()
+        )
+        return _pass(name, f"the run used {spent}")
+    broken = "; ".join(
+        f"expected under {given[kind]} {kind} token(s), but the run used {used[kind]}"
+        for kind in over
+    )
+    return _fail(name, broken)
+
+
+def step_duration_under(
+    trajectory: Trajectory, ms: float, *, tool: str | None = None
+) -> CheckResult:
+    """Every step (every call to `tool`, when given) took strictly less than `ms` milliseconds.
+
+    On failure, `offending_step` is the slowest step over the limit and `related_steps` holds
+    every step over it. A `tool` that was never called fails, so a misspelt name cannot pass.
+    """
+    if ms <= 0:
+        raise ValueError("the step duration limit must be more than 0 ms")
+    scope = f", tool={tool!r}" if tool is not None else ""
+    name = f"step_duration_under({ms}{scope})"
+    steps = trajectory.steps if tool is None else trajectory.calls_to(tool)
+    which = "step" if tool is None else f"{tool!r} call"
+    if tool is not None and not steps:
+        return _fail(name, f"expected {tool!r} calls under {ms:g} ms, but it was never called")
+    slow = [step for step in steps if step.duration_ms >= ms]
+    if not slow:
+        longest = max((step.duration_ms for step in steps), default=0)
+        return _pass(name, f"every {which} took under {ms:g} ms (longest {longest:g} ms)")
+    slowest = max(slow, key=lambda step: step.duration_ms)
+    others = f" ({len(slow) - 1} more {which}(s) over the limit)" if len(slow) > 1 else ""
+    return _fail(
+        name,
+        f"expected every {which} to take under {ms:g} ms, but {_step_label(slowest)} "
+        f"({slowest.name}) took {slowest.duration_ms:g} ms{others}",
+        offending_step=slowest.index,
+        related=[step.index for step in slow],
+    )
+
+
 def fact(
     trajectory: Trajectory, found: Fact, question: str, *, expected: bool = True
 ) -> CheckResult:

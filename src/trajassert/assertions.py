@@ -101,6 +101,14 @@ class TrajectoryAssertions:
         """The run cost less than `usd` dollars."""
         return self._record(checks.cost_under(self.trajectory, usd))
 
+    def tokens_under(self, *, input: int | None = None, output: int | None = None) -> Self:
+        """The run used fewer than `input` input tokens and `output` output tokens."""
+        return self._record(checks.tokens_under(self.trajectory, input=input, output=output))
+
+    def step_duration_under(self, ms: float, *, tool: str | None = None) -> Self:
+        """Every step (every call to `tool`, when given) took less than `ms` milliseconds."""
+        return self._record(checks.step_duration_under(self.trajectory, ms, tool=tool))
+
     def fact(self, key: str, question: str, *, expected: bool = True) -> Self:
         """The judge answers `question` with `expected`. Needs `expect(..., judge=...)`.
 
