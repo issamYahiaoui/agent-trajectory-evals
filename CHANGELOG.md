@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.12.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.11.0...v0.12.0) (2026-12-16)
+
+### Features
+
+* **loaders:** read the GenAI semconv version of each span export ([6d800c6](https://github.com/issamYahiaoui/agent-trajectory-evals/commit/6d800c6c7cf96981927a407584bf5075ed3d7fd2))
+
 ## [0.11.0](https://github.com/issamYahiaoui/agent-trajectory-evals/compare/v0.10.0...v0.11.0) (2026-12-15)
 
 ### Features
