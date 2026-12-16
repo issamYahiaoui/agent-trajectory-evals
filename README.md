@@ -245,7 +245,7 @@ checks by test, pass rate by harness) and sends the sample suite's events to it.
 | Source | Pass this | Notes |
 |---|---|---|
 | C1 JSON | a file, text or dict | `load_c1`, `load_c1_lines` for JSON Lines |
-| OpenTelemetry GenAI spans | OTLP JSON export (file exporter, `encode_spans`) | `chat`, `execute_tool`, `invoke_agent` operations; one trajectory per trace |
+| OpenTelemetry GenAI spans | OTLP JSON export (file exporter, `encode_spans`) | `chat`, `execute_tool`, `invoke_agent` operations; one trajectory per trace; GenAI semconv core 1.26 to 1.41, v0.1.0 and 0.2.0 |
 | Pydantic AI | `result.all_messages_json()` | output tools become the final answer |
 | LangGraph / LangChain | `messages_to_dict(state["messages"])` or the messages | `status="error"` tool messages become step errors |
 | OpenAI Agents SDK | `result.to_state().to_json()` or `to_input_list()` | the SDK keeps no model name: pass `model=` |
@@ -254,6 +254,16 @@ checks by test, pass rate by harness) and sends the sample suite's events to it.
 `trajassert.load(path)` detects the format; `trajassert convert run.jsonl` prints C1 JSON. Each
 loader is tested against a fixture recorded by running the real SDK with a scripted model
 ([`scripts/recorders/`](scripts/recorders)).
+
+The span loader reads the GenAI semantic conventions version from each scope's `schemaUrl`
+(or, without one, from the attributes) and looks up that release's attribute names, so traces
+from older and newer instrumentations load to the same steps. Content is read both as JSON
+text and as structured OTLP values. `trajassert.otel_semconv_versions(export)` shows the
+version each trace was read with; `load_otel(export, semconv="0.1.0")` overrides the guess for
+spans without a schema URL. No framework emits the standalone conventions' schema URLs yet, so
+the v0.1.0 and 0.2.0 fixtures are emitted through the OpenTelemetry SDK rather than recorded
+from a framework. The table and the reasons are in
+[ADR 5](docs/adr/0005-evaluation-events-on-genai-semconv.md).
 
 For a folder of recorded runs, `trajassert.runs(pattern)` gives one test per file, with the run
 id as the test id, so each run passes or fails on its own and needs no loop:
@@ -362,8 +372,9 @@ the test files you already have, and a number on the pull request.
   pytest's own traceback (your test's source and, with `-l`, its local variables).
 
 > [!NOTE]
-> The OpenTelemetry GenAI conventions are experimental. Trail pins v0.1.0; when they change,
-> the span loader and the event attributes change with a new ADR.
+> The OpenTelemetry GenAI conventions are experimental. Trail emits events on v0.1.0 and reads
+> spans from core 1.26 to 1.41, v0.1.0 and the unreleased 0.2.0; a newer release is read with
+> the 0.2.0 names until it gets its own row in the mapping table.
 
 ## Development
 
