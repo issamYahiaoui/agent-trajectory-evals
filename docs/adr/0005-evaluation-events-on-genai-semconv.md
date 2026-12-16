@@ -1,6 +1,6 @@
 # 5. Results as gen_ai.evaluation.result events, GenAI semconv v0.1.0
 
-Status: accepted (M4)
+Status: accepted (M4); updated when the span loader learned to read several releases
 
 ## Context
 
@@ -26,5 +26,32 @@ v0.1.0 of `open-telemetry/semantic-conventions-genai`. Those conventions are exp
 ## Consequences
 
 - Grafana (the `obs` compose profile) shows the score per commit beside latency and cost.
-- When the conventions move past v0.1.0, the loader and the event attributes change together,
-  in one place each, with a new ADR.
+- When the conventions move past v0.1.0, the event attributes change in one place, with a new
+  ADR.
+
+## Update: reading more than one release of the conventions
+
+Recorded traces outlive the release they were written with, and instrumentations adopt new
+releases at different times, so the span loader reads several releases while the events stay
+pinned to v0.1.0.
+
+- The version comes from the `schemaUrl` of each scope, or of its resource:
+  `.../schemas/semconv-genai-dev/X.Y.Z-dev` (and `-unreleased`) names a release of the
+  standalone conventions; `.../schemas/1.N.0` names the core conventions they were part of
+  until 1.41.0. Without a schema URL the attributes decide: `gen_ai.usage.prompt_tokens` means
+  core 1.26 or earlier, content as JSON text means the core era, anything else is read as
+  v0.1.0. `load_otel(..., semconv="0.1.0")` overrides the guess.
+- One mapping table (`trajassert.adapters.loaders.semconv.MAPPINGS`) lists the attribute names
+  per release: core 1.26.0 (prompt and completion tokens), core 1.41.0, v0.1.0 (content as
+  structured values, read from OTLP `kvlistValue` and `arrayValue` as well as from JSON text)
+  and 0.2.0, the next release, from the conventions' main branch while it is unreleased (the
+  `gen_ai.agent.invocation.root` flag picks the outermost agent span; a failed tool keeps its
+  result). A release newer than the newest row is read with that row.
+- Each row has a fixture in `tests/fixtures/` that loads to the same steps, tokens and answer.
+  The core-era fixture is recorded from Pydantic AI. No framework emits the standalone
+  conventions' schema URLs yet, so the v0.1.0 and 0.2.0 fixtures are emitted through the
+  OpenTelemetry SDK by `scripts/recorders/rec_otel_semconv.py`, with that release's names and
+  value types; they should be replaced by framework recordings once one exists.
+- Adding a release is a new row, a recorded fixture and an entry in the fixture table of
+  `tests/test_semconv.py`. When 0.2.0 is published, its row is checked against the release
+  notes.

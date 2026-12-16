@@ -17,7 +17,7 @@ from trajassert.adapters.loaders.c1 import load_c1, load_c1_lines
 from trajassert.adapters.loaders.claude_agent_sdk import load_claude_agent_sdk
 from trajassert.adapters.loaders.langgraph import load_langgraph
 from trajassert.adapters.loaders.openai_agents import load_openai_agents
-from trajassert.adapters.loaders.otel import load_otel, load_otel_all
+from trajassert.adapters.loaders.otel import load_otel, load_otel_all, otel_semconv_versions
 from trajassert.adapters.loaders.pydantic_ai import load_pydantic_ai
 from trajassert.domain.trajectory import Trajectory
 
@@ -108,4 +108,5 @@ __all__ = [
     "load_otel_all",
     "load_pydantic_ai",
     "load_text",
+    "otel_semconv_versions",
 ]

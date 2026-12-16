@@ -12,6 +12,7 @@ from trajassert.adapters.loaders import (
     load_otel,
     load_otel_all,
     load_pydantic_ai,
+    otel_semconv_versions,
 )
 from trajassert.assertions import TrajectoryAssertionError, TrajectoryAssertions, expect
 from trajassert.domain.checks import CheckResult
@@ -41,5 +42,6 @@ __all__ = [
     "load_otel",
     "load_otel_all",
     "load_pydantic_ai",
+    "otel_semconv_versions",
     "runs",
 ]
